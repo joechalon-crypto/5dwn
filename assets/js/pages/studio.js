@@ -5,8 +5,8 @@
 // "NFL Calendar-selection (1).png" (riportato a 1920×1080).
 // ============================================================================
 
-import { renderChrome, loading, showError, esc, espnImg, weekLabel, weekRange, tvItalia, dayKey } from "../ui.js?v=202611241601";
-import { getScoreboard, getWeek, getStandings, getSummary, getPlayerMedia, getWebPhotos, getTeams, getSchedule, getRoster, getGamelog, getAthleteRanking, getTeamSeason, getQualified, getEventTeamStats, getSeasonPlayers, getTeamHistory, getTeamStaff, getWikiPhoto, setCurrentSeason, currentWeekIndex } from "../api.js?v=202611241601";
+import { renderChrome, loading, showError, esc, espnImg, weekLabel, weekRange, tvItalia, dayKey } from "../ui.js?v=202611301454";
+import { getScoreboard, getWeek, getStandings, getSummary, getPlayerMedia, getWebPhotos, getTeams, getSchedule, getRoster, getGamelog, getAthleteRanking, getTeamSeason, getQualified, getEventTeamStats, getSeasonPlayers, getTeamHistory, getTeamStaff, getWikiPhoto, setCurrentSeason, currentWeekIndex } from "../api.js?v=202611301454";
 
 renderChrome("");
 
@@ -29,6 +29,7 @@ const stages = {
   tiers: { root: document.getElementById("gfx-tiers"), wrap: document.getElementById("preview-tiers"), W: 1920, H: 1080 },
   multisched: { root: document.getElementById("gfx-multisched"), wrap: document.getElementById("preview-multisched"), W: 1920, H: 1080 },
   free: { root: document.getElementById("gfx-free"), wrap: document.getElementById("preview-free"), W: 1920, H: 1080 },
+  tag: { root: document.getElementById("gfx-tag"), wrap: document.getElementById("preview-tag"), W: 1504, H: 546 },
   draft: { root: document.getElementById("gfx-draft"), wrap: document.getElementById("preview-draft"), W: 1920, H: 1080 },
   draftTall: { root: document.getElementById("gfx-draft-tall"), wrap: document.getElementById("preview-draft-tall"), W: 1080, H: 1920 },
   playoff: { root: document.getElementById("gfx-playoff"), wrap: document.getElementById("preview-playoff"), W: 1920, H: 1080 },
@@ -136,6 +137,8 @@ const STYLES = {
   // Template Tiers: etichette dei tier
   ttLabel: { cls: "gt-sp", family: "Archivo", weight: 800, stretch: "normal", natural: true, dyn: true, ref: ["H", 21, 0] },
   // Template Playoff picture
+  tagTab: { cls: "gt-sp", family: "Archivo", weight: 800, stretch: "semi-condensed", natural: true, dyn: true, ref: ["H", 36, 0] },
+  tagScore: { cls: "gt-sp", family: "Archivo", weight: 900, stretch: "semi-condensed", natural: true, dyn: true, ref: ["H", 180, 0] },
   ppSeed: { cls: "gt-sp", family: "Archivo", weight: 900, stretch: "normal", natural: true, dyn: true, ref: ["H", 27, 0] },
   ppDiv: { cls: "gt-sp", family: "Archivo", weight: 800, stretch: "normal", natural: true, dyn: true, track: 0.16, ref: ["H", 12.5, 0] },
   ppLbl: { cls: "gt-sp", family: "Archivo", weight: 800, stretch: "normal", natural: true, dyn: true, track: 0.25, ref: ["H", 13.5, 0] },
@@ -295,7 +298,7 @@ const G_TALL = {
 let G = G_WIDE; // geometria attiva (impostata da renderStage)
 
 // Template attivo: "calendar" (orari + TV) o "results" (punteggi finali, solo partite concluse).
-let tpl = { risultati: "results", classifiche: "standings", partita: "game", giocatore: "player", squadra: "team", confronto: "compare", "confronto-squadre": "tcompare", "confronto-stat": "statsplit", "playoff-picture": "playoff", "grafica-libera": "free", "calendari-confronto": "multisched", tiers: "tiers", "ordine-draft": "draft" }[new URLSearchParams(location.search).get("t")] || "calendar";
+let tpl = { risultati: "results", classifiche: "standings", partita: "game", giocatore: "player", squadra: "team", confronto: "compare", "confronto-squadre": "tcompare", "confronto-stat": "statsplit", "playoff-picture": "playoff", "grafica-libera": "free", "calendari-confronto": "multisched", tiers: "tiers", "ordine-draft": "draft", "tag-risultato": "tag" }[new URLSearchParams(location.search).get("t")] || "calendar";
 const SCORE_WIN = "#111111", SCORE_LOSE = "#b9bec8", DASH = "#000000";
 
 // Formato mostrato in anteprima: "wide" (16:9) o "tall" (storie IG 9:16).
@@ -319,6 +322,7 @@ const OV_FIELDS = {
   statsplit: { title: true, sub: true },
   playoff: { title: true, sub: true, foot: true },
   draft: { title: true, sub: true, foot: true },
+  tag: {},
   free: { title: true, sub: true, foot: true },
   multisched: { title: true, sub: true, foot: true },
   tiers: { title: true, sub: true },
@@ -371,6 +375,7 @@ function applyVisibility() {
     else if (el.classList.contains("tpl-team")) ok = tpl === "team"; // per ora solo 16:9
     else if (el.classList.contains("tpl-compare")) ok = tpl === "compare"; // per ora solo 16:9
     else if (el.classList.contains("tpl-statsplit")) ok = tpl === "statsplit";
+    else if (el.classList.contains("tpl-tag")) ok = tpl === "tag";
     else if (el.classList.contains("tpl-draft")) ok = tpl === "draft" && el.dataset.fmt === fmt;
     else if (el.classList.contains("tpl-playoff")) ok = tpl === "playoff";
     else if (el.classList.contains("tpl-free")) ok = tpl === "free";
@@ -383,7 +388,9 @@ function applyVisibility() {
   });
   document.querySelectorAll(".game-only").forEach((el) => (el.hidden = !isGameLike()));
   document.querySelectorAll(".player-only").forEach((el) => (el.hidden = tpl !== "player"));
-  document.getElementById("fmt-toggle").hidden = ["player", "team", "compare", "tcompare", "statsplit", "playoff", "free", "multisched", "tiers"].includes(tpl);
+  document.getElementById("fmt-toggle").hidden = ["player", "tag", "team", "compare", "tcompare", "statsplit", "playoff", "free", "multisched", "tiers"].includes(tpl);
+  document.querySelectorAll(".tag-only").forEach((el) => (el.hidden = tpl !== "tag"));
+  gameSelect.closest(".select-field").hidden = !(isGameLike() || tpl === "tag");
   document.querySelectorAll(".draft-only").forEach((el) => (el.hidden = tpl !== "draft"));
   document.querySelectorAll(".tiers-only").forEach((el) => (el.hidden = tpl !== "tiers"));
   document.querySelectorAll(".multisched-only").forEach((el) => (el.hidden = tpl !== "multisched"));
@@ -790,6 +797,10 @@ function syncOverridePlaceholders() {
 function renderAllInner() {
   if (tpl === "statsplit") {
     if (sp.loaded) renderStatSplitStage(stages.statsplit);
+    return;
+  }
+  if (tpl === "tag") {
+    if (tagGame()) renderTagStage(stages.tag);
     return;
   }
   if (tpl === "draft") {
@@ -1416,6 +1427,93 @@ document.getElementById("dl-playoff").addEventListener("click", () => {
   exportPng(stages.playoff, `5dwn-playoff-picture-${ppData.tag.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-${sb.season.year}.png`);
 });
 
+// ---------------------------------------------------------------------------- template Tag risultato
+// Riferimento "SEA vs CHI · RESULT": etichetta da mettere sotto i post IG, senza "RESULT" e con sfondo trasparente.
+// Trasferta a sinistra, casa a destra (come "SEA vs CHI" = Seattle in trasferta a Chicago).
+const TAG_KEY = "5dwn:tag-risultato";
+const tagOpt = (() => { const d = { colors: "brand", loser: "no" }; try { return Object.assign(d, JSON.parse(localStorage.getItem(TAG_KEY) || "{}")); } catch { return d; } })();
+const TAG = { box: [0, 150, 1504, 546], inset: 14, slant: 50, mid: [457, 1127], bar: 16, logo: 300, tab: { h: 100, y: 0 } }; // niente margini: il PNG finisce dove finisce il tag
+const tagGame = () => weekGames.find((g) => g.id === selectedGame) || null;
+async function loadTagWeek(entry) {
+  try {
+    const res = await getWeek(entry, sb.season.year);
+    weekGames = res.data.games.filter((g) => g.state === "post");
+    gameSelect.innerHTML = weekGames.length
+      ? weekGames.map((g) => `<option value="${g.id}">${esc(g.away.team.short)} @ ${esc(g.home.team.short)} · ${g.away.score}-${g.home.score}</option>`).join("")
+      : `<option value="">Nessuna partita conclusa</option>`;
+    const wanted = selectedGame || new URLSearchParams(location.search).get("g");
+    selectedGame = weekGames.some((g) => g.id === wanted) ? wanted : weekGames[0]?.id || "";
+    gameSelect.value = selectedGame;
+    document.getElementById("tag-colors").value = tagOpt.colors;
+    document.getElementById("tag-loser").value = tagOpt.loser;
+    if (!weekGames.length) { stages.tag.root.innerHTML = ""; status.textContent = `Nessuna partita conclusa in ${weekLabel(entry)}.`; return; }
+    syncUrl();
+    renderAll();
+    status.textContent = `${weekGames.length} partite concluse in ${weekLabel(entry)} · PNG con sfondo trasparente`;
+  } catch (err) {
+    console.error(err);
+    status.textContent = "Non riesco a caricare le partite: riprova.";
+  }
+}
+for (const k of ["colors", "loser"]) {
+  document.getElementById(`tag-${k}`).addEventListener("change", (e) => {
+    tagOpt[k] = e.target.value;
+    try { localStorage.setItem(TAG_KEY, JSON.stringify(tagOpt)); } catch { /* storage non disponibile */ }
+    renderAll();
+  });
+}
+function renderTagStage(stage) {
+  const { W, H, root } = stage, g = tagGame();
+  const [x0, y0, x1, y1] = TAG.box, i = TAG.inset, sl = TAG.slant, [m0, m1] = TAG.mid;
+  const NAVY = "#13224a", ORANGE = "#f26a1b";
+  const away = g.away.team, home = g.home.team;
+  const team = tagOpt.colors === "teams";
+  const colL = team ? ST_CELL[away.abbr] || away.color || NAVY : NAVY, colR = team ? ST_CELL[home.abbr] || home.color || NAVY : NAVY;
+  const top = y0 + i, bot = y1 - i - TAG.bar; // pannelli: dal bordo interno alla barra arancione
+  const tw = 360, th = TAG.tab.h, ty = TAG.tab.y;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
+    <defs><pattern id="tg-st" patternUnits="userSpaceOnUse" width="90" height="90" patternTransform="rotate(-35)"><rect width="34" height="90" fill="#ffffff" opacity="0.05"/></pattern></defs>
+    <polygon points="0,${ty} ${tw},${ty} ${tw - 46},${ty + th} 0,${ty + th}" fill="${NAVY}"/>
+    <polygon points="${tw + 14},${ty} ${tw + 34},${ty} ${tw - 12},${ty + th} ${tw - 32},${ty + th}" fill="${ORANGE}"/>
+    <rect x="${x0}" y="${y0}" width="${x1 - x0}" height="${y1 - y0}" fill="${NAVY}"/>
+    <rect x="${x0 + i}" y="${top}" width="${x1 - x0 - 2 * i}" height="${bot - top}" fill="#f4f5f7"/>
+    <polygon points="${x0 + i},${top} ${m0},${top} ${m0 - sl},${bot} ${x0 + i},${bot}" fill="${colL}"/>
+    <polygon points="${m1},${top} ${x1 - i},${top} ${x1 - i},${bot} ${m1 - sl},${bot}" fill="${colR}"/>
+    <polygon points="${x0 + i},${top} ${m0},${top} ${m0 - sl},${bot} ${x0 + i},${bot}" fill="url(#tg-st)"/>
+    <polygon points="${m1},${top} ${x1 - i},${top} ${x1 - i},${bot} ${m1 - sl},${bot}" fill="url(#tg-st)"/>
+    <rect x="${x0 + i}" y="${bot}" width="${x1 - x0 - 2 * i}" height="${TAG.bar}" fill="${ORANGE}"/>
+    <rect x="${x0 + 5}" y="${y0 + 5}" width="${x1 - x0 - 10}" height="${y1 - y0 - 10}" fill="none" stroke="#ffffff" stroke-width="2.5" opacity="0.9"/>
+  </svg>`;
+  const lb = TAG.logo, cy = (top + bot) / 2, lcx = (x0 + i + m0 - sl / 2) / 2, rcx = (m1 - sl / 2 + x1 - i) / 2;
+  const logo = (t, cx) => `<img class="g-logo" crossorigin="anonymous" src="${teamLogoUrl(t, 500, true)}" alt="${esc(t.abbr)}" style="left:${cx - lb / 2}px;top:${cy - lb / 2}px;width:${lb}px;height:${lb}px">`;
+  const sa = g.away.score ?? 0, sh = g.home.score ?? 0, grey = "#a9afba";
+  const cA = tagOpt.loser === "yes" && sa < sh ? grey : "#0b0b0b", cH = tagOpt.loser === "yes" && sh < sa ? grey : "#0b0b0b";
+  // punteggio: "17 - 34" centrato sul trattino, nel riquadro chiaro
+  const mid = (m0 + m1 - sl) / 2, capY = cy - STYLES.tagScore.ref[1] / 2, gap = 34, dash = 46;
+  const k0 = Math.min(1, ((m1 - m0 - sl) - 80) / (inkWidth("tagScore", String(sa)) + inkWidth("tagScore", String(sh)) + 2 * gap + dash));
+  const wa = inkWidth("tagScore", String(sa)) * k0, wh = inkWidth("tagScore", String(sh)) * k0, k = k0;
+  const dx = mid - (wa + 2 * gap + dash + wh) / 2 + wa + gap + dash / 2; // centro del trattino: il gruppo "17 - 34" resta centrato
+  const label = `${away.abbr} vs ${home.abbr}`;
+  root.style.width = `${W}px`;
+  root.style.height = `${H}px`;
+  root.innerHTML = `<svg class="gfx-bg" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"></svg>
+    <div class="gfx-layer" style="width:${W}px;height:${H}px">
+      <img class="g-logo" alt="" src="data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}" style="left:0;top:0;width:${W}px;height:${H}px">
+      ${T("tagTab", label, 46, ty + (th - STYLES.tagTab.ref[1]) / 2, "left", { color: "#ffffff", maxW: tw - 120 })}
+      ${logo(away, lcx)}${logo(home, rcx)}
+      ${T("tagScore", String(sa), dx - dash / 2 - gap, cy - STYLES.tagScore.ref[1] * k / 2, "right", { color: cA, scale: k })}
+      <div class="g-bar" style="left:${dx - dash / 2}px;top:${cy - 7}px;width:${dash}px;height:14px;background:#0b0b0b"></div>
+      ${T("tagScore", String(sh), dx + dash / 2 + gap, cy - STYLES.tagScore.ref[1] * k / 2, "left", { color: cH, scale: k })}
+    </div>`;
+  fitPreview(stage);
+}
+document.getElementById("dl-tag").addEventListener("click", () => {
+  const g = tagGame();
+  if (!g) return;
+  const e = weeks.find((x) => keyOf(x) === selectedKey);
+  exportPng(stages.tag, `5dwn-tag-${g.away.team.abbr.toLowerCase()}-${g.home.team.abbr.toLowerCase()}-week-${e ? e.week : ""}-${sb.season.year}.png`);
+});
+
 // ---------------------------------------------------------------------------- template Ordine draft
 // Primo giro previsionale "se la stagione finisse oggi", stesso stile della Playoff picture, 16:9 e 9:16.
 // Regole NFL: 1-18 fuori dai playoff (record, poi SOS sull'intero calendario: più bassa = prima); 19-24 eliminate
@@ -1793,6 +1891,7 @@ async function loadGame() {
 
 gameSelect.addEventListener("change", () => {
   selectedGame = gameSelect.value;
+  if (tpl === "tag") { syncUrl(); renderAll(); return; } // il tag usa solo il punteggio: niente statistiche e foto
   if (selectedGame) loadGame().catch((err) => { console.error(err); status.textContent = "Non riesco a caricare la partita: riprova."; });
 });
 photoSelect.addEventListener("change", () => {
@@ -4984,7 +5083,7 @@ teamTimer = setInterval(() => { if (tpl === "team" && !document.hidden) loadTeam
 let lastPlayedKey = ""; // ultima settimana completa (risultati)
 let standingsKey = ""; // settimana proposta per le classifiche
 let gameKey = ""; // settimana proposta per la partita (ultima con partite concluse)
-const defaultKey = () => (tpl === "results" ? lastPlayedKey : tpl === "standings" ? standingsKey : isGameLike() ? gameKey : currentKey);
+const defaultKey = () => (tpl === "results" ? lastPlayedKey : tpl === "standings" ? standingsKey : isGameLike() || tpl === "tag" ? gameKey : currentKey);
 
 /** Calendario: tutte le settimane. Risultati: solo quelle già iniziate (con partite giocate). */
 const visibleWeeks = () =>
@@ -4992,7 +5091,7 @@ const visibleWeeks = () =>
     ? weeks.filter((e) => new Date(e.start).getTime() <= Date.now())
     : tpl === "standings"
       ? weeks.filter((e) => e.seasonType === 2 && new Date(e.start).getTime() <= Date.now()) // classifica: solo regular season giocata
-      : isGameLike()
+      : isGameLike() || tpl === "tag"
         ? weeks.filter((e) => new Date(e.start).getTime() <= Date.now()) // partita: settimane già iniziate
         : weeks;
 
@@ -5018,8 +5117,8 @@ function renderSelect() {
 function syncUrl() {
   const url = new URL(location.href);
   url.searchParams.set("w", selectedKey);
-  url.searchParams.set("t", { results: "risultati", standings: "classifiche", game: "partita", player: "giocatore", team: "squadra", compare: "confronto", tcompare: "confronto-squadre", statsplit: "confronto-stat", playoff: "playoff-picture", free: "grafica-libera", multisched: "calendari-confronto", tiers: "tiers", draft: "ordine-draft" }[tpl] || "calendario");
-  if (isGameLike() && selectedGame) url.searchParams.set("g", selectedGame);
+  url.searchParams.set("t", { results: "risultati", standings: "classifiche", game: "partita", player: "giocatore", team: "squadra", compare: "confronto", tcompare: "confronto-squadre", statsplit: "confronto-stat", playoff: "playoff-picture", free: "grafica-libera", multisched: "calendari-confronto", tiers: "tiers", draft: "ordine-draft", tag: "tag-risultato" }[tpl] || "calendario");
+  if ((isGameLike() || tpl === "tag") && selectedGame) url.searchParams.set("g", selectedGame);
   else url.searchParams.delete("g");
   if (tpl === "player" && playerSel) url.searchParams.set("p", playerSel.id);
   else url.searchParams.delete("p");
@@ -5099,6 +5198,7 @@ async function loadWeek() {
   const entry = weeks.find((e) => keyOf(e) === selectedKey);
   if (!entry) return;
   status.textContent = "Carico le partite…";
+  if (tpl === "tag") return loadTagWeek(entry);
   if (isGameLike()) {
     try {
       const res = await getWeek(entry, tpl === "player" ? plSeason || sb.season.year : sb.season.year);

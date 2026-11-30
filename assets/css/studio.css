@@ -54,6 +54,9 @@
 /* Anteprima: la grafica è a grandezza reale e viene solo rimpicciolita a schermo. */
 .gfx-preview { position: relative; overflow: hidden; border: 1px solid var(--line-strong); border-radius: var(--r-sm); background: var(--navy-2); }
 .gfx-preview.portrait { max-width: 520px; }
+/* anteprima con trasparenza: scacchiera chiara come negli editor (non finisce nel PNG) */
+.gfx-preview.gfx-transparent { background: repeating-conic-gradient(#d9dce2 0% 25%, #f2f3f5 0% 50%) 0 0 / 24px 24px; }
+.gfx-transparent .gfx { background: transparent; }
 .gfx-scaler { transform-origin: top left; }
 
 /* --------------------------------------------------------------- grafica */
