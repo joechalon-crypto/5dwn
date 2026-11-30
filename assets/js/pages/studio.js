@@ -5,8 +5,8 @@
 // "NFL Calendar-selection (1).png" (riportato a 1920×1080).
 // ============================================================================
 
-import { renderChrome, loading, showError, esc, espnImg, weekLabel, weekRange, tvItalia, dayKey } from "../ui.js?v=202611301459";
-import { getScoreboard, getWeek, getStandings, getSummary, getPlayerMedia, getWebPhotos, getTeams, getSchedule, getRoster, getGamelog, getAthleteRanking, getTeamSeason, getQualified, getEventTeamStats, getSeasonPlayers, getTeamHistory, getTeamStaff, getWikiPhoto, setCurrentSeason, currentWeekIndex } from "../api.js?v=202611301459";
+import { renderChrome, loading, showError, esc, espnImg, weekLabel, weekRange, tvItalia, dayKey } from "../ui.js?v=202611301502";
+import { getScoreboard, getWeek, getStandings, getSummary, getPlayerMedia, getWebPhotos, getTeams, getSchedule, getRoster, getGamelog, getAthleteRanking, getTeamSeason, getQualified, getEventTeamStats, getSeasonPlayers, getTeamHistory, getTeamStaff, getWikiPhoto, setCurrentSeason, currentWeekIndex } from "../api.js?v=202611301502";
 
 renderChrome("");
 
@@ -1431,7 +1431,7 @@ document.getElementById("dl-playoff").addEventListener("click", () => {
 // Riferimento "SEA vs CHI · RESULT": etichetta da mettere sotto i post IG, senza "RESULT" e con sfondo trasparente.
 // Trasferta a sinistra, casa a destra (come "SEA vs CHI" = Seattle in trasferta a Chicago).
 const TAG_KEY = "5dwn:tag-risultato";
-const tagOpt = (() => { const d = { colors: "brand", loser: "no" }; try { return Object.assign(d, JSON.parse(localStorage.getItem(TAG_KEY) || "{}")); } catch { return d; } })();
+const tagOpt = (() => { const d = { style: "box", colors: "brand", loser: "no" }; try { return Object.assign(d, JSON.parse(localStorage.getItem(TAG_KEY) || "{}")); } catch { return d; } })();
 const TAG = { box: [0, 0, 1504, 396], inset: 14, slant: 50, mid: [457, 1127], bar: 16, logo: 300 }; // niente margini: il PNG finisce dove finisce il tag
 const tagGame = () => weekGames.find((g) => g.id === selectedGame) || null;
 async function loadTagWeek(entry) {
@@ -1444,6 +1444,8 @@ async function loadTagWeek(entry) {
     const wanted = selectedGame || new URLSearchParams(location.search).get("g");
     selectedGame = weekGames.some((g) => g.id === wanted) ? wanted : weekGames[0]?.id || "";
     gameSelect.value = selectedGame;
+    document.getElementById("tag-style").value = tagOpt.style;
+    tagSyncControls();
     document.getElementById("tag-colors").value = tagOpt.colors;
     document.getElementById("tag-loser").value = tagOpt.loser;
     if (!weekGames.length) { stages.tag.root.innerHTML = ""; status.textContent = `Nessuna partita conclusa in ${weekLabel(entry)}.`; return; }
@@ -1455,9 +1457,14 @@ async function loadTagWeek(entry) {
     status.textContent = "Non riesco a caricare le partite: riprova.";
   }
 }
-for (const k of ["colors", "loser"]) {
+/** Solo loghi e risultato: colori e grigio non servono (testo sempre nero). */
+function tagSyncControls() {
+  for (const k of ["colors", "loser"]) document.getElementById(`tag-${k}`).closest(".select-field").hidden = tagOpt.style === "bare";
+}
+for (const k of ["style", "colors", "loser"]) {
   document.getElementById(`tag-${k}`).addEventListener("change", (e) => {
     tagOpt[k] = e.target.value;
+    tagSyncControls();
     try { localStorage.setItem(TAG_KEY, JSON.stringify(tagOpt)); } catch { /* storage non disponibile */ }
     renderAll();
   });
@@ -1467,6 +1474,7 @@ function renderTagStage(stage) {
   const [x0, y0, x1, y1] = TAG.box, i = TAG.inset, sl = TAG.slant, [m0, m1] = TAG.mid;
   const NAVY = "#13224a", ORANGE = "#f26a1b";
   const away = g.away.team, home = g.home.team;
+  const bare = tagOpt.style === "bare"; // tutto trasparente tranne loghi e risultato
   const team = tagOpt.colors === "teams";
   const colL = team ? ST_CELL[away.abbr] || away.color || NAVY : NAVY, colR = team ? ST_CELL[home.abbr] || home.color || NAVY : NAVY;
   const top = y0 + i, bot = y1 - i - TAG.bar; // pannelli: dal bordo interno alla barra arancione
@@ -1482,9 +1490,9 @@ function renderTagStage(stage) {
     <rect x="${x0 + 5}" y="${y0 + 5}" width="${x1 - x0 - 10}" height="${y1 - y0 - 10}" fill="none" stroke="#ffffff" stroke-width="2.5" opacity="0.9"/>
   </svg>`;
   const lb = TAG.logo, cy = (top + bot) / 2, lcx = (x0 + i + m0 - sl / 2) / 2, rcx = (m1 - sl / 2 + x1 - i) / 2;
-  const logo = (t, cx) => `<img class="g-logo" crossorigin="anonymous" src="${teamLogoUrl(t, 500, true)}" alt="${esc(t.abbr)}" style="left:${cx - lb / 2}px;top:${cy - lb / 2}px;width:${lb}px;height:${lb}px">`;
+  const logo = (t, cx) => `<img class="g-logo" crossorigin="anonymous" src="${teamLogoUrl(t, 500, !bare)}" alt="${esc(t.abbr)}" style="left:${cx - lb / 2}px;top:${cy - lb / 2}px;width:${lb}px;height:${lb}px">`;
   const sa = g.away.score ?? 0, sh = g.home.score ?? 0, grey = "#a9afba";
-  const cA = tagOpt.loser === "yes" && sa < sh ? grey : "#0b0b0b", cH = tagOpt.loser === "yes" && sh < sa ? grey : "#0b0b0b";
+  const cA = !bare && tagOpt.loser === "yes" && sa < sh ? grey : "#0b0b0b", cH = !bare && tagOpt.loser === "yes" && sh < sa ? grey : "#0b0b0b";
   // punteggio: "17 - 34" centrato sul trattino, nel riquadro chiaro
   const mid = (m0 + m1 - sl) / 2, capY = cy - STYLES.tagScore.ref[1] / 2, gap = 34, dash = 46;
   const k0 = Math.min(1, ((m1 - m0 - sl) - 80) / (inkWidth("tagScore", String(sa)) + inkWidth("tagScore", String(sh)) + 2 * gap + dash));
@@ -1494,7 +1502,7 @@ function renderTagStage(stage) {
   root.style.height = `${H}px`;
   root.innerHTML = `<svg class="gfx-bg" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"></svg>
     <div class="gfx-layer" style="width:${W}px;height:${H}px">
-      <img class="g-logo" alt="" src="data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}" style="left:0;top:0;width:${W}px;height:${H}px">
+      ${bare ? "" : `<img class="g-logo" alt="" src="data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}" style="left:0;top:0;width:${W}px;height:${H}px">`}
       ${logo(away, lcx)}${logo(home, rcx)}
       ${T("tagScore", String(sa), dx - dash / 2 - gap, cy - STYLES.tagScore.ref[1] * k / 2, "right", { color: cA, scale: k })}
       <div class="g-bar" style="left:${dx - dash / 2}px;top:${cy - 7}px;width:${dash}px;height:14px;background:#0b0b0b"></div>

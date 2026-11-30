@@ -235,7 +235,9 @@ FG da 30-39 / 40-49 / 50+ yard, extra point, punti. Nel gamelog ESPN sono coppie
 **Template 15 — Tag risultato** (`?t=tag-risultato`, riferimento "SEA vs CHI · RESULT" senza la
 scritta RESULT e senza l'etichetta della partita): PNG 1504×396 con sfondo trasparente, da mettere sotto
 i post IG. Settimana e partita (solo concluse) dalle tendine; trasferta a sinistra, casa a destra.
-**Scarica ZIP giornata**: un PNG per ogni partita conclusa della settimana, con le stesse impostazioni. Colori 5DWN
+**Scarica ZIP giornata**: un PNG per ogni partita conclusa della settimana, con le stesse impostazioni.
+**Stile**: riquadro completo oppure solo loghi e risultato (tutto il resto trasparente, punteggio sempre nero,
+loghi nella versione per sfondi chiari). Colori 5DWN
 (blu e arancio) o delle squadre; punteggio di chi perde nero o grigio. In anteprima la trasparenza è a scacchi.
 
 **Template 14 — Ordine draft** (`?t=ordine-draft`, 16:9 e 9:16, stile Playoff picture): primo giro
