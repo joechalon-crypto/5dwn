@@ -5,8 +5,8 @@
 // "NFL Calendar-selection (1).png" (riportato a 1920×1080).
 // ============================================================================
 
-import { renderChrome, loading, showError, esc, espnImg, weekLabel, weekRange, tvItalia, dayKey } from "../ui.js?v=202611301454";
-import { getScoreboard, getWeek, getStandings, getSummary, getPlayerMedia, getWebPhotos, getTeams, getSchedule, getRoster, getGamelog, getAthleteRanking, getTeamSeason, getQualified, getEventTeamStats, getSeasonPlayers, getTeamHistory, getTeamStaff, getWikiPhoto, setCurrentSeason, currentWeekIndex } from "../api.js?v=202611301454";
+import { renderChrome, loading, showError, esc, espnImg, weekLabel, weekRange, tvItalia, dayKey } from "../ui.js?v=202611301459";
+import { getScoreboard, getWeek, getStandings, getSummary, getPlayerMedia, getWebPhotos, getTeams, getSchedule, getRoster, getGamelog, getAthleteRanking, getTeamSeason, getQualified, getEventTeamStats, getSeasonPlayers, getTeamHistory, getTeamStaff, getWikiPhoto, setCurrentSeason, currentWeekIndex } from "../api.js?v=202611301459";
 
 renderChrome("");
 
@@ -29,7 +29,7 @@ const stages = {
   tiers: { root: document.getElementById("gfx-tiers"), wrap: document.getElementById("preview-tiers"), W: 1920, H: 1080 },
   multisched: { root: document.getElementById("gfx-multisched"), wrap: document.getElementById("preview-multisched"), W: 1920, H: 1080 },
   free: { root: document.getElementById("gfx-free"), wrap: document.getElementById("preview-free"), W: 1920, H: 1080 },
-  tag: { root: document.getElementById("gfx-tag"), wrap: document.getElementById("preview-tag"), W: 1504, H: 546 },
+  tag: { root: document.getElementById("gfx-tag"), wrap: document.getElementById("preview-tag"), W: 1504, H: 396 },
   draft: { root: document.getElementById("gfx-draft"), wrap: document.getElementById("preview-draft"), W: 1920, H: 1080 },
   draftTall: { root: document.getElementById("gfx-draft-tall"), wrap: document.getElementById("preview-draft-tall"), W: 1080, H: 1920 },
   playoff: { root: document.getElementById("gfx-playoff"), wrap: document.getElementById("preview-playoff"), W: 1920, H: 1080 },
@@ -1432,7 +1432,7 @@ document.getElementById("dl-playoff").addEventListener("click", () => {
 // Trasferta a sinistra, casa a destra (come "SEA vs CHI" = Seattle in trasferta a Chicago).
 const TAG_KEY = "5dwn:tag-risultato";
 const tagOpt = (() => { const d = { colors: "brand", loser: "no" }; try { return Object.assign(d, JSON.parse(localStorage.getItem(TAG_KEY) || "{}")); } catch { return d; } })();
-const TAG = { box: [0, 150, 1504, 546], inset: 14, slant: 50, mid: [457, 1127], bar: 16, logo: 300, tab: { h: 100, y: 0 } }; // niente margini: il PNG finisce dove finisce il tag
+const TAG = { box: [0, 0, 1504, 396], inset: 14, slant: 50, mid: [457, 1127], bar: 16, logo: 300 }; // niente margini: il PNG finisce dove finisce il tag
 const tagGame = () => weekGames.find((g) => g.id === selectedGame) || null;
 async function loadTagWeek(entry) {
   try {
@@ -1470,11 +1470,8 @@ function renderTagStage(stage) {
   const team = tagOpt.colors === "teams";
   const colL = team ? ST_CELL[away.abbr] || away.color || NAVY : NAVY, colR = team ? ST_CELL[home.abbr] || home.color || NAVY : NAVY;
   const top = y0 + i, bot = y1 - i - TAG.bar; // pannelli: dal bordo interno alla barra arancione
-  const tw = 360, th = TAG.tab.h, ty = TAG.tab.y;
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
     <defs><pattern id="tg-st" patternUnits="userSpaceOnUse" width="90" height="90" patternTransform="rotate(-35)"><rect width="34" height="90" fill="#ffffff" opacity="0.05"/></pattern></defs>
-    <polygon points="0,${ty} ${tw},${ty} ${tw - 46},${ty + th} 0,${ty + th}" fill="${NAVY}"/>
-    <polygon points="${tw + 14},${ty} ${tw + 34},${ty} ${tw - 12},${ty + th} ${tw - 32},${ty + th}" fill="${ORANGE}"/>
     <rect x="${x0}" y="${y0}" width="${x1 - x0}" height="${y1 - y0}" fill="${NAVY}"/>
     <rect x="${x0 + i}" y="${top}" width="${x1 - x0 - 2 * i}" height="${bot - top}" fill="#f4f5f7"/>
     <polygon points="${x0 + i},${top} ${m0},${top} ${m0 - sl},${bot} ${x0 + i},${bot}" fill="${colL}"/>
@@ -1493,13 +1490,11 @@ function renderTagStage(stage) {
   const k0 = Math.min(1, ((m1 - m0 - sl) - 80) / (inkWidth("tagScore", String(sa)) + inkWidth("tagScore", String(sh)) + 2 * gap + dash));
   const wa = inkWidth("tagScore", String(sa)) * k0, wh = inkWidth("tagScore", String(sh)) * k0, k = k0;
   const dx = mid - (wa + 2 * gap + dash + wh) / 2 + wa + gap + dash / 2; // centro del trattino: il gruppo "17 - 34" resta centrato
-  const label = `${away.abbr} vs ${home.abbr}`;
   root.style.width = `${W}px`;
   root.style.height = `${H}px`;
   root.innerHTML = `<svg class="gfx-bg" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"></svg>
     <div class="gfx-layer" style="width:${W}px;height:${H}px">
       <img class="g-logo" alt="" src="data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}" style="left:0;top:0;width:${W}px;height:${H}px">
-      ${T("tagTab", label, 46, ty + (th - STYLES.tagTab.ref[1]) / 2, "left", { color: "#ffffff", maxW: tw - 120 })}
       ${logo(away, lcx)}${logo(home, rcx)}
       ${T("tagScore", String(sa), dx - dash / 2 - gap, cy - STYLES.tagScore.ref[1] * k / 2, "right", { color: cA, scale: k })}
       <div class="g-bar" style="left:${dx - dash / 2}px;top:${cy - 7}px;width:${dash}px;height:14px;background:#0b0b0b"></div>
@@ -1507,12 +1502,62 @@ function renderTagStage(stage) {
     </div>`;
   fitPreview(stage);
 }
+const tagWeek = () => { const e = weeks.find((x) => keyOf(x) === selectedKey); return e ? (e.seasonType === 3 ? titleFor(e).toLowerCase().replace(/\s+/g, "-") : `week-${e.week}`) : ""; };
+const tagFile = (g) => `5dwn-tag-${g.away.team.abbr.toLowerCase()}-${g.home.team.abbr.toLowerCase()}-${tagWeek()}-${sb.season.year}.png`;
 document.getElementById("dl-tag").addEventListener("click", () => {
   const g = tagGame();
-  if (!g) return;
-  const e = weeks.find((x) => keyOf(x) === selectedKey);
-  exportPng(stages.tag, `5dwn-tag-${g.away.team.abbr.toLowerCase()}-${g.home.team.abbr.toLowerCase()}-week-${e ? e.week : ""}-${sb.season.year}.png`);
+  if (g) exportPng(stages.tag, tagFile(g));
 });
+/** ZIP di tutta la giornata: ogni partita conclusa con le impostazioni scelte (colori, punteggio di chi perde). */
+document.getElementById("dl-tag-zip").addEventListener("click", async (ev) => {
+  if (!weekGames.length) return;
+  const btn = ev.currentTarget, keep = selectedGame, files = [];
+  btn.disabled = true;
+  try {
+    for (const [i, g] of weekGames.entries()) {
+      status.textContent = `Preparo lo ZIP: partita ${i + 1} di ${weekGames.length}…`;
+      selectedGame = g.id;
+      renderTagStage(stages.tag);
+      const url = await pngData(stages.tag);
+      files.push({ name: tagFile(g), data: Uint8Array.from(atob(url.split(",")[1]), (ch) => ch.charCodeAt(0)) });
+    }
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(zipStore(files));
+    a.download = `5dwn-tag-risultati-${tagWeek()}-${sb.season.year}.zip`;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+    status.textContent = `Scaricato: ${a.download} (${files.length} tag)`;
+  } catch (err) {
+    console.error(err);
+    status.textContent = "ZIP non riuscito: riprova.";
+  } finally {
+    selectedGame = keep; btn.disabled = false; renderAll();
+  }
+});
+/** ZIP senza compressione (i PNG sono già compressi): intestazioni locali, directory centrale, fine. */
+function zipStore(files) {
+  const crcTable = zipStore.t ||= Array.from({ length: 256 }, (_, n) => { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; return c >>> 0; });
+  const crc = (d) => { let c = 0xffffffff; for (let i = 0; i < d.length; i++) c = crcTable[(c ^ d[i]) & 0xff] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; };
+  const enc = new TextEncoder(), parts = [], central = [];
+  let off = 0;
+  const now = new Date(), dt = ((now.getHours() << 11) | (now.getMinutes() << 5) | (now.getSeconds() >> 1)), dd = (((now.getFullYear() - 1980) << 9) | ((now.getMonth() + 1) << 5) | now.getDate());
+  for (const f of files) {
+    const name = enc.encode(f.name), c = crc(f.data), n = f.data.length;
+    const head = new DataView(new ArrayBuffer(30));
+    [[0, 0x04034b50, 4], [4, 20, 2], [6, 0, 2], [8, 0, 2], [10, dt, 2], [12, dd, 2], [14, c, 4], [18, n, 4], [22, n, 4], [26, name.length, 2], [28, 0, 2]]
+      .forEach(([o, v, b]) => (b === 4 ? head.setUint32(o, v, true) : head.setUint16(o, v, true)));
+    const cen = new DataView(new ArrayBuffer(46));
+    [[0, 0x02014b50, 4], [4, 20, 2], [6, 20, 2], [8, 0, 2], [10, 0, 2], [12, dt, 2], [14, dd, 2], [16, c, 4], [20, n, 4], [24, n, 4], [28, name.length, 2], [30, 0, 2], [32, 0, 2], [34, 0, 2], [36, 0, 2], [38, 0, 4], [42, off, 4]]
+      .forEach(([o, v, b]) => (b === 4 ? cen.setUint32(o, v, true) : cen.setUint16(o, v, true)));
+    parts.push(head, name, f.data);
+    central.push(cen, name);
+    off += 30 + name.length + n;
+  }
+  const size = central.reduce((a, x) => a + x.byteLength, 0), end = new DataView(new ArrayBuffer(22));
+  [[0, 0x06054b50, 4], [4, 0, 2], [6, 0, 2], [8, files.length, 2], [10, files.length, 2], [12, size, 4], [16, off, 4], [20, 0, 2]]
+    .forEach(([o, v, b]) => (b === 4 ? end.setUint32(o, v, true) : end.setUint16(o, v, true)));
+  return new Blob([...parts, ...central, end], { type: "application/zip" });
+}
 
 // ---------------------------------------------------------------------------- template Ordine draft
 // Primo giro previsionale "se la stagione finisse oggi", stesso stile della Playoff picture, 16:9 e 9:16.
