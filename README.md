@@ -362,7 +362,9 @@ Bézier, box segmento (strisce / foto / nessuno, giocatori o loghi con colore sq
 curva), titolo e seconda riga ad adattamento automatico, linguetta (partita / testo), 4 palette
 con colori sovrascrivibili riga per riga, fascia base, anteprima su scacchiera / scuro /
 fotogramma. Riquadri "Giocatore": tendina con il roster ESPN della squadra (QB titolare proposto
-per primo) e foto profilo standard ESPN, oppure "PNG caricato". Le foto ESPN vengono analizzate
+per primo) e foto profilo standard ESPN, oppure "PNG caricato". Sotto la tendina, campo **Cerca** per nome
+(ricerca giocatori ESPN, anche tagliati o svincolati non presenti nel roster): i risultati finiscono nel
+gruppo "Ricerca" della tendina, restano salvati e non si perdono cambiando squadra (che resta solo per i colori). Le foto ESPN vengono analizzate
 (primo pixel non trasparente) e ridimensionate perché la cima della testa cada sempre alla stessa
 altezza per tutti i giocatori, con le spalle sul bordo inferiore. Con due giocatori quello di destra è davanti.
 Con loghi o giocatori compare **Sfondo squadra**: Pieno (box colore squadra) o Sfumato (tipo First

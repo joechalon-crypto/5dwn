@@ -97,6 +97,10 @@
     .ed-color { display: flex; align-items: center; gap: 6px; }
     .ed-chip { flex: 0 0 22px; height: 22px; border-radius: 50%; border: 1px solid #C9CED8; }
     .ed-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .ed-search { display: flex; gap: 6px; margin-top: 6px; }
+    .ed-search[hidden] { display: none; }
+    .ed-hint { display: block; font-size: 11px; color: #5B6475; margin-top: 4px; min-height: 0; }
+    .ed-hint:empty { display: none; }
     .ed-3 { display: grid; grid-template-columns: minmax(0, 1fr) 64px minmax(0, 1fr); gap: 6px; }
     .ed-check { display: flex; align-items: center; gap: 8px; font-size: 13px; }
     .ed-note { font-size: 12px; color: #5E6574; line-height: 1.4; }
@@ -219,6 +223,6 @@
       <div class="ed-note">Per "Giocatore" scegli il nome dal menu (foto profilo ESPN) oppure trascina un PNG scontornato sul riquadro (oppure clicca per sceglierlo). Rotella: zoom · trascina: sposta · doppio clic: rimuovi. Export PNG trasparente.</div>
     </aside>
   </div>
-  <script type="module" src="lower-third.js?v=202612011617"></script>
+  <script type="module" src="lower-third.js?v=202612012324"></script>
 </body>
 </html>

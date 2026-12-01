@@ -1,5 +1,5 @@
 // Lower third per i video 5DWN.
-import { getRoster, getQualified } from "./assets/js/api.js";
+import { getRoster, getQualified, searchPlayers } from "./assets/js/api.js";
 // Fonte di verità: reference/NFL Lower Third Show.dc.html (costanti, curve, palette e logica portate 1:1).
 
 // ---------------------------------------------------------------------------- costanti del prototipo
@@ -265,11 +265,16 @@ async function fillPlayerSelect(i) {
   const [list, yds] = await Promise.all([loadRoster(s.team), loadPassYds()]);
   const sorted = list.slice().sort((a, b) => ((POS_ORDER.indexOf(a.pos) + 1 || 9) - (POS_ORDER.indexOf(b.pos) + 1 || 9))
     || (a.pos === "QB" ? (yds[b.id] || 0) - (yds[a.id] || 0) : 0) || a.name.localeCompare(b.name));
+  // giocatori trovati con la ricerca (anche svincolati o di altre squadre), in testa
+  const found = (s.found || []).filter((p) => !list.some((r) => r.id === p.id));
   sel.innerHTML = `<option value="">PNG caricato (trascina sul riquadro)</option>` +
-    sorted.map((p) => `<option value="${p.id}">${esc(p.name)}${p.pos ? ` · ${esc(p.pos)}` : ""}</option>`).join("");
+    (found.length ? `<optgroup label="Ricerca">${found.map((p) => `<option value="${p.id}">${esc(p.name)}${p.team ? ` · ${esc(p.team)}` : ""}</option>`).join("")}</optgroup>` : "") +
+    `<optgroup label="Roster ${esc(s.team)}">` +
+    sorted.map((p) => `<option value="${p.id}">${esc(p.name)}${p.pos ? ` · ${esc(p.pos)}` : ""}</option>`).join("") + `</optgroup>`;
   sel.dataset.forTeam = s.team;
+  sel.dataset.found = (s.found || []).map((p) => p.id).join(",");
   // squadra cambiata e giocatore non più nel roster: si propone il primo QB
-  if (s.player && !list.some((p) => p.id === s.player)) {
+  if (s.player && !list.some((p) => p.id === s.player) && !found.some((p) => p.id === s.player)) {
     const qb = sorted.find((p) => p.pos === "QB") || sorted[0];
     mut((x) => { x.slots[i].player = qb ? qb.id : ""; });
     return;
@@ -526,6 +531,11 @@ function buildEditor() {
         <select class="ed-sel" data-team="${i}" aria-label="Squadra immagine ${i + 1}">${teamOptionsHtml}</select>
       </div>
       <select class="ed-sel" data-player="${i}" aria-label="Giocatore immagine ${i + 1}"><option value="">PNG caricato (trascina sul riquadro)</option></select>
+      <div class="ed-search" data-searchrow="${i}">
+        <input class="ed-in" data-q="${i}" placeholder="Non c'è? Cerca per nome (anche svincolati)" autocomplete="off" aria-label="Cerca giocatore immagine ${i + 1}">
+        <button type="button" class="ed-btn" data-go="${i}">Cerca</button>
+      </div>
+      <span class="ed-hint" data-qmsg="${i}"></span>
     </div>`).join("");
   $("selTeamA").innerHTML = teamOptionsHtml;
   $("selTeamB").innerHTML = teamOptionsHtml;
@@ -547,10 +557,26 @@ function buildEditor() {
     mut((x) => {
       x.slots = x.slots || clone(DEFAULTS.slots);
       if (d.kind != null) x.slots[i].kind = e.target.value;
-      else if (d.team != null) { x.slots[i].team = e.target.value; if (x.slots[i].player) x.slots[i].player = "auto"; } // giocatore scelto → primo QB della nuova squadra
+      else if (d.team != null) { const sl = x.slots[i]; sl.team = e.target.value; if (sl.player && !(sl.found || []).some((p) => p.id === sl.player)) sl.player = "auto"; } // giocatore scelto → primo QB della nuova squadra
       else x.slots[i].player = e.target.value;
     });
   });
+  // ricerca giocatore per nome (ESPN): serve per chi non è nel roster attuale, es. tagliati o svincolati
+  const runSearch = async (i) => {
+    const q = document.querySelector(`[data-q="${i}"]`).value.trim(), msg = document.querySelector(`[data-qmsg="${i}"]`);
+    if (q.length < 3) { msg.textContent = "Scrivi almeno 3 lettere"; return; }
+    msg.textContent = "Cerco…";
+    const res = await searchPlayers(q).then((r) => r.data).catch(() => null);
+    if (!res) { msg.textContent = "Ricerca non riuscita, riprova"; return; }
+    if (!res.length) { msg.textContent = "Nessun giocatore NFL trovato"; return; }
+    const words = q.toLowerCase().split(/\s+/);
+    const found = res.slice(0, 10).sort((a, b) => (b.name.toLowerCase() === q.toLowerCase()) - (a.name.toLowerCase() === q.toLowerCase())
+      || words.every((w) => b.name.toLowerCase().includes(w)) - words.every((w) => a.name.toLowerCase().includes(w)));
+    msg.textContent = found.length > 1 ? `Trovati ${found.length}: scegli nella tendina sopra se non è quello giusto` : "";
+    mut((x) => { x.slots = x.slots || clone(DEFAULTS.slots); x.slots[i].found = found; x.slots[i].player = found[0].id; });
+  };
+  $("slotControls").addEventListener("click", (e) => { const i = e.target.dataset?.go; if (i != null) runSearch(Number(i)); });
+  $("slotControls").addEventListener("keydown", (e) => { const i = e.target.dataset?.q; if (i != null && e.key === "Enter") { e.preventDefault(); runSearch(Number(i)); } });
   $("chkLogo").addEventListener("change", () => mut((x) => { x.showLogo = !x.showLogo; }));
   $("chkBase").addEventListener("change", () => mut((x) => { x.base = !x.base; }));
   $("chkLogoRight").addEventListener("change", () => mut((x) => { x.logoRight = !x.logoRight; }));
@@ -582,9 +608,12 @@ function syncEditor() {
   document.querySelectorAll("[data-team]").forEach((s) => { s.value = sl[s.dataset.team].team; s.hidden = sl[s.dataset.team].kind === "none"; });
   document.querySelectorAll("[data-player]").forEach((s) => {
     const i = Number(s.dataset.player), slot = sl[i];
-    s.hidden = slot.kind !== "photo" || slot.team === "NFL";
+    s.hidden = slot.kind !== "photo";
+    const row = document.querySelector(`[data-searchrow="${i}"]`);
+    if (row) row.hidden = s.hidden;
     if (s.hidden) return;
-    if (s.dataset.forTeam !== slot.team || (slot.player && ![...s.options].some((o) => o.value === slot.player))) fillPlayerSelect(i);
+    const foundKey = (slot.found || []).map((p) => p.id).join(",");
+    if (s.dataset.forTeam !== slot.team || (s.dataset.found || "") !== foundKey || (slot.player && ![...s.options].some((o) => o.value === slot.player))) fillPlayerSelect(i);
     else if (document.activeElement !== s) s.value = slot.player || "";
   });
   $("themeField").hidden = data.box !== "stripes";
