@@ -20,8 +20,8 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,100..900;1,62..125,100..900&family=Barlow+Condensed:wght@500;600;700;800&family=Barlow:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap">
   <link rel="preconnect" href="https://site.api.espn.com" crossorigin>
   <link rel="preconnect" href="https://a.espncdn.com">
-  <link rel="stylesheet" href="assets/css/style.css?v=202611301502">
-  <link rel="stylesheet" href="assets/css/studio.css?v=202611301502">
+  <link rel="stylesheet" href="assets/css/style.css?v=202612011601">
+  <link rel="stylesheet" href="assets/css/studio.css?v=202612011601">
 </head>
 <body>
   <header id="site-header" class="site-header">
@@ -53,6 +53,7 @@
             <option value="compare">Confronto giocatori</option>
             <option value="tcompare">Confronto squadre</option>
             <option value="statsplit">Confronto stat player</option>
+            <option value="career">Palmares carriera</option>
             <option value="tiers">Tiers</option>
             <option value="free">Grafica libera</option>
             <option value="lowerthird">Lower third (video) ↗</option>
@@ -150,6 +151,29 @@
           <label class="select-field"><span class="select-label">Contenuto</span><span class="select-wrap"><select id="fl-mode" class="select" aria-label="Tipo di contenuto" autocomplete="off"><option value="table">Tabella</option><option value="list">Lista / classifica</option><option value="rank">Classifiche a confronto</option><option value="quote">Testo e foto</option></select></span></label>
         </div>
         <div id="fl-controls" class="fl-controls"></div>
+      </div>
+      <div class="studio-compare career-only" hidden>
+        <div class="cmp-row">
+          <label class="select-field"><span class="select-label">Cerca giocatore</span><span class="cr-search"><input type="search" id="cr-q" class="text-input" placeholder="Es. Brady, Rodgers, Jerry Rice" autocomplete="off"><button type="button" class="btn" id="cr-search">Cerca</button></span></label>
+          <label class="select-field"><span class="select-label">Giocatore</span><span class="select-wrap"><select id="cr-player" class="select" aria-label="Giocatore" autocomplete="off"></select></span></label>
+          <label class="select-field"><span class="select-label">Squadra (colori)</span><span class="select-wrap"><select id="cr-team" class="select" aria-label="Squadra" autocomplete="off"></select></span></label>
+        </div>
+        <div class="cmp-row">
+          <label class="select-field"><span class="select-label">Riquadri palmares</span><span class="select-wrap"><select id="cr-ntiles" class="select" aria-label="Riquadri palmares" autocomplete="off"></select></span></label>
+          <label class="select-field"><span class="select-label">Anni sotto ai riquadri</span><span class="select-wrap"><select id="cr-detail" class="select" aria-label="Anni sotto ai riquadri" autocomplete="off"><option value="yes">Sì</option><option value="no">No</option></select></span></label>
+          <label class="select-field"><span class="select-label">Numeri</span><span class="select-wrap"><select id="cr-src" class="select" aria-label="Numeri" autocomplete="off"><option value="reg">Stagione regolare (ESPN)</option><option value="post">Playoff (ESPN)</option><option value="all">Stagione regolare + playoff (ESPN)</option><option value="wiki">Scheda Wikipedia (giocatori di una volta)</option></select></span></label>
+          <label class="select-field"><span class="select-label">Quanti numeri</span><span class="select-wrap"><select id="cr-nstats" class="select" aria-label="Quanti numeri" autocomplete="off"><option value="3">3</option><option value="4">4</option><option value="5" selected>5</option><option value="6">6</option></select></span></label>
+        </div>
+        <div id="cr-tiles" class="cr-picks"></div>
+        <div id="cr-stats" class="cr-picks"></div>
+        <div class="cmp-row">
+          <label class="select-field"><span class="select-label">Pagina Wikipedia del palmares</span><input type="text" id="cr-wiki" class="text-input" placeholder="Automatica" autocomplete="off"></label>
+          <div class="select-field"><span class="select-label">Foto</span><div class="cmp-photo">
+            <input type="url" id="cr-photourl" class="text-input" placeholder="Incolla un URL (facoltativo)" autocomplete="off">
+            <label class="btn" style="cursor:pointer">File<input type="file" id="cr-photofile" accept="image/*" hidden></label>
+            <button type="button" class="btn" id="cr-photoreset">Foto automatica</button>
+          </div></div>
+        </div>
       </div>
       <div class="studio-compare statsplit-only" hidden>
         <div class="cmp-row">
@@ -443,6 +467,13 @@
         </div>
         <div class="gfx-preview" id="preview-playoff"><div class="gfx-scaler"><div class="gfx" id="gfx-playoff"></div></div></div>
       </section>
+      <section data-fmt="wide" class="studio-block tpl-career" hidden>
+        <div class="section-head">
+          <div><span class="eyebrow">Palmares carriera</span><h2>16:9 · 1920 × 1080</h2></div>
+          <div class="studio-actions"><button type="button" class="btn btn-primary" id="dl-career">Scarica PNG palmares</button></div>
+        </div>
+        <div class="gfx-preview" id="preview-career"><div class="gfx-scaler"><div class="gfx" id="gfx-career"></div></div></div>
+      </section>
       <section data-fmt="wide" class="studio-block tpl-statsplit" hidden>
         <div class="section-head">
           <div><span class="eyebrow">Confronto stat player</span><h2>16:9 · 1920 × 1080</h2></div>
@@ -468,6 +499,6 @@
   </main>
 
   <footer id="site-footer" class="site-footer"></footer>
-  <script type="module" src="assets/js/pages/studio.js?v=202611301502"></script>
+  <script type="module" src="assets/js/pages/studio.js?v=202612011601"></script>
 </body>
 </html>

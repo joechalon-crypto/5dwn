@@ -1,8 +1,8 @@
 import {
   renderChrome, loading, showError, staleNotice, updatedLine, teamLogo, teamHref, gameHref, playerHref, espnImg,
   statusText, tvItalia, TV_PLACEHOLDER, fmtDay, fmtShort, fmtTime, every, esc,
-} from "../ui.js?v=202611301502";
-import { getSummary, getScoreboard, getHeadToHead } from "../api.js?v=202611301502";
+} from "../ui.js?v=202612011601";
+import { getSummary, getScoreboard, getHeadToHead } from "../api.js?v=202612011601";
 
 renderChrome("calendario");
 

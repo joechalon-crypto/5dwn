@@ -147,6 +147,13 @@
 .g-white { background: #ffffff; }
 .g-band { position: absolute; background: var(--g-band); }
 .g-logo { position: absolute; object-fit: contain; }
+.g-logo.g-cover { object-fit: cover; } /* foto che riempiono la cornice (prima vinceva "contain") */
 .g-dash { position: absolute; }
 .g-tv { cursor: pointer; }
 .g-tv:hover { outline: 3px solid var(--orange); outline-offset: -3px; }
+
+/* Palmares carriera: ricerca e tendine dei riquadri */
+.cr-search { display: flex; gap: 8px; }
+.cr-search .text-input { flex: 1; min-width: 0; }
+.cr-picks { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px 14px; margin-top: 12px; }
+.cr-picks:empty { display: none; }

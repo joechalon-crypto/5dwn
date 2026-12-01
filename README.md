@@ -232,6 +232,16 @@ alternative). Solo stagione corrente.
 FG da 30-39 / 40-49 / 50+ yard, extra point, punti. Nel gamelog ESPN sono coppie "segnati-tentati"
 (es. "1-2"): si sommano separatamente e la FG % si ricalcola sui totali. Niente rank NFL per queste voci.
 
+**Template 16 — Palmares carriera** (`?t=palmares`, 16:9, stile Confronto stat player): palmares e numeri
+di carriera di un giocatore, anche ritirato (Brady, Rodgers…). **Cerca giocatore** usa la ricerca ESPN più
+quella di Wikipedia, così si trovano anche le leggende che ESPN non ha (es. Jerry Rice: tutto dalla scheda
+Wikipedia). Palmares dalla scheda Wikipedia (campo "highlights"): Hall of Fame, Super Bowl, MVP, OPOY/DPOY,
+All-Pro, Pro Bowl, All-Decade riuniti, leader NFL, il resto in inglese; fino a 8 riquadri scelti dalle tendine,
+con gli anni sotto (facoltativi). Numeri: stagione regolare, playoff o somma (ESPN, percentuali e rating
+ricalcolati) oppure la scheda Wikipedia, proposta da sola per i difensori di prima del 2001 (ESPN non ha i
+tackle di quegli anni). Squadra del pannello: quella con più stagioni, cambiabile. Foto: scontornata ESPN,
+altrimenti Wikipedia, oppure URL/file. Pagina Wikipedia correggibile a mano se quella trovata è sbagliata.
+
 **Template 15 — Tag risultato** (`?t=tag-risultato`, riferimento "SEA vs CHI · RESULT" senza la
 scritta RESULT e senza l'etichetta della partita): PNG 1504×396 con sfondo trasparente, da mettere sotto
 i post IG. Settimana e partita (solo concluse) dalle tendine; trasferta a sinistra, casa a destra.

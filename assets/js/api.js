@@ -721,6 +721,119 @@ async function loadAthleteStats(id) {
 }
 export const getAthleteStats = (id, opts) => cached(`athstats:${id}`, TTL.athleteStats, () => loadAthleteStats(id), opts);
 
+// ---- Palmares e numeri di carriera (anche giocatori ritirati)
+/** Ricerca giocatori NFL per nome (ricerca ESPN, compresi i ritirati). */
+async function loadPlayerSearch(q) {
+  const json = await fetchJSON(`https://site.web.api.espn.com/apis/search/v2?query=${encodeURIComponent(q)}&limit=25&type=player`);
+  const out = [];
+  for (const r of json.results || []) for (const c of r.contents || []) {
+    if (c.defaultLeagueSlug !== "nfl") continue;
+    const id = /~a:(\d+)/.exec(c.uid || "")?.[1];
+    if (id && !out.some((x) => x.id === id)) out.push({ id, name: c.displayName || "", team: c.subtitle || "" });
+  }
+  return out;
+}
+export const searchPlayers = (q, opts) => cached(`psearch:${q.toLowerCase()}`, TTL.athlete, () => loadPlayerSearch(q), opts);
+
+/** Statistiche di carriera ESPN per tipo di stagione (2 = regular season, 3 = playoff): totali e righe per stagione. */
+async function loadCareerStats(id, seasontype) {
+  const json = await fetchJSON(`${ATHLETE}/${id}/stats?seasontype=${seasontype}`);
+  return (json.categories || []).map((c) => ({
+    name: c.name,
+    labels: c.labels || [],
+    names: c.displayNames || [],
+    totals: c.totals || [],
+    rows: (c.statistics || []).map((r) => ({ year: r.season?.year, teamId: r.teamId || "", stats: r.stats || [] })),
+  }));
+}
+export const getCareerStats = (id, seasontype, opts) => cached(`career:${id}:${seasontype}`, TTL.athlete, () => loadCareerStats(id, seasontype), opts);
+
+/** Testo wiki ripulito: link, template comuni (anni, percentuali), note e corsivi. */
+function wikiClean(s) {
+  let t = String(s || "").replace(/<!--[\s\S]*?-->/g, "").replace(/<ref[^>]*\/>/g, "").replace(/<ref[^>]*>[\s\S]*?<\/ref>/g, "").replace(/<[^>]+>/g, "");
+  for (let i = 0; i < 6 && /\{\{[^{}]*\}\}/.test(t); i++) {
+    t = t.replace(/\{\{([^{}]*)\}\}/g, (_, body) => {
+      const [name, ...args] = body.split("|").map((x) => x.trim());
+      const pos = args.filter((a) => !a.includes("="));
+      if (/^(nfly|nfl year|nfl season|afl year)$/i.test(name)) return pos.length > 1 ? `${pos[0]}–${pos[1]}` : pos[0] || "";
+      if (/^percentage$/i.test(name) && pos.length >= 2) return `${((Number(pos[0]) / Number(pos[1])) * 100).toFixed(Number(pos[2] ?? 1))}%`;
+      if (/^(abbr|small|nowrap|nobr)$/i.test(name)) return pos[0] || "";
+      return "";
+    });
+  }
+  return t.replace(/\[\[(?:[^\]|]*\|)?([^\]]*)\]\]/g, "$1").replace(/'{2,}/g, "").replace(/&nbsp;/g, " ").replace(/\s+/g, " ").trim();
+}
+/** Parametro dell'infobox: dalla riga "| nome =" alla riga del parametro successivo. */
+function infoboxParam(text, name) {
+  const m = new RegExp(`^\\|\\s*${name}\\s*=([^\\n]*)`, "m").exec(text);
+  if (!m) return null;
+  const rest = text.slice(m.index + m[0].length);
+  const end = rest.search(/\n\s*\|\s*[a-z_0-9]+\s*=|\n\}\}/i);
+  return (m[1] + (end < 0 ? rest : rest.slice(0, end))).trim();
+}
+async function wikiSection0(page) {
+  const json = await fetchJSON(`https://en.wikipedia.org/w/api.php?action=parse&page=${encodeURIComponent(page)}&prop=wikitext&section=0&format=json&origin=*&redirects=1`);
+  return json.parse ? { title: json.parse.title, text: json.parse.wikitext?.["*"] || "" } : null;
+}
+const isGridiron = (t) => /\{\{\s*Infobox (gridiron football|NFL) biography/i.test(t || "");
+/** Palmares dalla scheda Wikipedia (infobox "highlights"): riconoscimenti, record, Hall of Fame, numeri in breve. */
+async function loadWikiCareer(name, page) {
+  let hit = null;
+  const tries = page ? [page] : [name, `${name} (American football)`, `${name} (quarterback)`];
+  for (const p of tries) {
+    try { const r = await wikiSection0(p); if (r && isGridiron(r.text)) { hit = r; break; } } catch { /* pagina inesistente */ }
+  }
+  if (!hit && !page) {
+    const s = await fetchJSON(`https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(`${name} NFL football player`)}&srlimit=5&format=json&origin=*`);
+    const last = name.split(" ").pop().toLowerCase();
+    for (const r of (s.query?.search || []).filter((x) => x.title.toLowerCase().includes(last))) {
+      const w = await wikiSection0(r.title);
+      if (w && isGridiron(w.text)) { hit = w; break; }
+    }
+  }
+  if (!hit) return null;
+  const text = hit.text;
+  const hl = infoboxParam(text, "highlights") || "";
+  const highlights = [], records = [];
+  let inRecords = false;
+  for (const raw of hl.split("\n")) {
+    const line = raw.trim();
+    if (/^;/.test(line)) { inRecords = /record/i.test(line); continue; }
+    if (!/^\*/.test(line)) continue;
+    const txt = wikiClean(line.replace(/^\*+\s*/, ""));
+    if (!txt) continue;
+    if (inRecords) { records.push(txt); continue; }
+    const m = /^(\d+)\s*[×x]\s*(.+)$/.exec(txt);
+    const count = m ? Number(m[1]) : 1, body = m ? m[2] : txt;
+    const p = /^(.*?)\s*\(([^()]*)\)\s*$/.exec(body);
+    highlights.push({ count, label: (p ? p[1] : body).trim(), detail: p ? p[2].trim() : "" });
+  }
+  const stats = [];
+  for (let i = 1; i <= 12; i++) {
+    const l = infoboxParam(text, `stat_label${i}`), v = infoboxParam(text, `stat_value${i}`);
+    if (l && v) stats.push({ label: wikiClean(l), value: wikiClean(v) });
+  }
+  const hofLink = /\|\s*pfhof\s*=\s*\S/.test(text);
+  const hofYear = /Pro Football Hall of Fame\]\][^.\n]{0,60}?\b(?:in|class of)\s+(\d{4})/i.exec(text)?.[1] || /inducted into the \[\[Pro Football Hall of Fame[^\]]*\]\][^.\n]{0,40}?(\d{4})/i.exec(text)?.[1] || "";
+  // squadre della carriera ("* [[San Francisco 49ers]] ({{NFL Year|1985|2000}})") e ruolo
+  const pastTeams = [];
+  for (const raw of (infoboxParam(text, "past_teams") || "").split("\n")) {
+    const line = wikiClean(raw.replace(/^\s*\*+\s*/, ""));
+    const m = /^(.*?)\s*\((\d{4})(?:\s*[–-]\s*(\d{4}))?\)/.exec(line);
+    // "*" dopo gli anni = solo offseason o practice squad: non conta
+    if (m && m[1] && !/\)\s*\*/.test(line)) pastTeams.push({ name: m[1].replace(/\*+$/, "").trim(), from: Number(m[2]), to: Number(m[3] || m[2]) });
+  }
+  const position = wikiClean(infoboxParam(text, "position") || "").split(/[,/]| and /)[0].trim();
+  return { page: hit.title, highlights, records, stats, hof: hofLink ? { year: hofYear } : null, statSeason: wikiClean(infoboxParam(text, "stat_season") || ""), pastTeams, position };
+}
+/** Giocatori con la scheda football su Wikipedia (anche le leggende che la ricerca ESPN non trova, es. Jerry Rice). */
+async function loadWikiPlayerSearch(q) {
+  const json = await fetchJSON(`https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(`${q} hastemplate:"Infobox gridiron football biography"`)}&srlimit=8&format=json&origin=*`);
+  return (json.query?.search || []).map((x) => x.title);
+}
+export const searchWikiPlayers = (q, opts) => cached(`wsearch:${q.toLowerCase()}`, TTL.athlete, () => loadWikiPlayerSearch(q), opts);
+export const getWikiCareer = (name, page, opts) => cached(`wcareer:${page || name}`, TTL.athlete, () => loadWikiCareer(name, page), opts);
+
 // Foto ESPN legate al giocatore: notizie del profilo + notizie fantasy (immagini con didascalia e data).
 async function loadPlayerMedia(id) {
   const [ov, fan] = await Promise.allSettled([
