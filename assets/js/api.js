@@ -886,7 +886,7 @@ async function loadWebPhotos(query) {
     .sort((a, b) => (a.index || 0) - (b.index || 0))
     .map((pg) => ({ pg, ii: pg.imageinfo?.[0] }))
     .filter(({ ii }) => ii && /^image\/(jpeg|png|webp)$/.test(ii.mime || "") && (ii.width || 0) >= 600)
-    .map(({ pg, ii }) => ({ url: ii.thumburl || ii.url, title: pg.title.replace(/^File:/, "").replace(/\.[a-z]+$/i, "") }));
+    .map(({ pg, ii }) => ({ url: ii.thumburl || ii.url, title: pg.title.replace(/^File:/, "").replace(/\.[a-z]+$/i, ""), w: ii.width || 0, h: ii.height || 0 }));
 }
 export const getWebPhotos = (query, opts) => cached(`web:${query}`, TTL.athlete, () => loadWebPhotos(query), opts);
 

@@ -5,8 +5,8 @@
 // "NFL Calendar-selection (1).png" (riportato a 1920×1080).
 // ============================================================================
 
-import { renderChrome, loading, showError, esc, espnImg, weekLabel, weekRange, tvItalia, dayKey } from "../ui.js?v=202612011610";
-import { getScoreboard, getWeek, getStandings, getSummary, getPlayerMedia, getWebPhotos, getTeams, getSchedule, getRoster, getGamelog, getAthleteRanking, getTeamSeason, getQualified, getEventTeamStats, getSeasonPlayers, getTeamHistory, getTeamStaff, getWikiPhoto, setCurrentSeason, currentWeekIndex, getAthlete, getCareerStats, getWikiCareer, searchPlayers, searchWikiPlayers, getCareerLeaders } from "../api.js?v=202612011610";
+import { renderChrome, loading, showError, esc, espnImg, weekLabel, weekRange, tvItalia, dayKey } from "../ui.js?v=202612011617";
+import { getScoreboard, getWeek, getStandings, getSummary, getPlayerMedia, getWebPhotos, getTeams, getSchedule, getRoster, getGamelog, getAthleteRanking, getTeamSeason, getQualified, getEventTeamStats, getSeasonPlayers, getTeamHistory, getTeamStaff, getWikiPhoto, setCurrentSeason, currentWeekIndex, getAthlete, getCareerStats, getWikiCareer, searchPlayers, searchWikiPlayers, getCareerLeaders } from "../api.js?v=202612011617";
 
 renderChrome("");
 
@@ -3985,7 +3985,35 @@ const crEls = {
   team: document.getElementById("cr-team"), n: document.getElementById("cr-n"), detail: document.getElementById("cr-detail"), rank: document.getElementById("cr-rank"),
   src: document.getElementById("cr-src"), wiki: document.getElementById("cr-wiki"), slots: document.getElementById("cr-slots"),
   photoUrl: document.getElementById("cr-photourl"), photoFile: document.getElementById("cr-photofile"), photoReset: document.getElementById("cr-photoreset"),
+  photo: document.getElementById("cr-photo"), px: document.getElementById("cr-px"), py: document.getElementById("cr-py"), pz: document.getElementById("cr-pz"),
 };
+let crPhoto = { idx: 0, x: 50, y: 25, z: 100 }; // foto scelta e inquadratura (solo per questa visita)
+const crDims = {}; // url → { w, h } dell'immagine caricata
+const CR_POS_NAME = { QB: "QUARTERBACK", RB: "RUNNING BACK", FB: "FULLBACK", WR: "WIDE RECEIVER", TE: "TIGHT END", LB: "LINEBACKER", OLB: "LINEBACKER", ILB: "LINEBACKER", MLB: "LINEBACKER",
+  DE: "DEFENSIVE END", DT: "DEFENSIVE TACKLE", NT: "NOSE TACKLE", CB: "CORNERBACK", S: "SAFETY", FS: "SAFETY", SS: "SAFETY", K: "KICKER", PK: "KICKER", P: "PUNTER", OT: "OFFENSIVE TACKLE", G: "GUARD", C: "CENTER" };
+/** Foto possibili: in campo da Wikimedia Commons (prima quelle di partita, verticali), poi profilo ESPN e foto Wikipedia. */
+async function crPhotoList(ath, wiki, teams, headshot, wikiPhoto) {
+  const last = (ath.name || "").split(" ").filter((w) => !/^(jr\.?|sr\.?|ii|iii|iv)$/i.test(w)).pop()?.toLowerCase() || "";
+  const nicks = teams.map((x) => (x.team.nickname || "").toLowerCase()).filter(Boolean);
+  let web = [];
+  try { web = (await getWebPhotos(`"${ath.name}"`)).data || []; } catch { /* Commons non raggiungibile */ }
+  const scored = web.map((ph) => {
+    const t = ph.title.toLowerCase();
+    const game = /\bvs?\.?\s|\bweek\b|playoff|super bowl|\bgame\b|throw|pass|sack|touchdown|rush|catch|scrambl|warm/.test(t) || /[a-z]+-[a-z]+ [a-z]{3}\d{4}/.test(t);
+    const named = wordIn(t, last), team = nicks.some((n) => t.includes(n));
+    const score = (named ? 3 : 0) + (game ? 3 : 0) + (team ? 1 : 0) + (ph.h && ph.w ? (ph.h >= ph.w ? 2 : 0) : 1) - (/interview|award|red carpet|autograph|ceremony|signing|press|portrait/.test(t) ? 4 : 0);
+    return { url: ph.url, title: `Wikimedia Commons · ${ph.title}`, score, ok: named || (game && team) };
+  }).filter((x) => x.ok).sort((a, b) => b.score - a.score);
+  scored.forEach((x) => { if (x.score >= 6) x.title = x.title.replace("Wikimedia Commons · ", "In campo · "); });
+  const out = scored.map(({ url, title, score }) => ({ url, title, score }));
+  if (headshot) out.push({ url: headshot, title: "Foto profilo ESPN (scontornata)", cut: true, score: 0 });
+  if (wikiPhoto) out.push({ url: wikiPhoto, title: "Foto della pagina Wikipedia", score: -1 });
+  return out;
+}
+async function crEnsureDims(url) {
+  if (!url || crDims[url]) return;
+  try { const im = await loadImage(url); crDims[url] = { w: im.naturalWidth, h: im.naturalHeight }; } catch { crDims[url] = { w: 0, h: 0 }; }
+}
 
 // Riconoscimenti principali: etichetta italiana (singolare, plurale) e priorità per la scelta automatica dei riquadri.
 const CR_AWARDS = [
@@ -4179,13 +4207,18 @@ function crRenderControls() {
   crEls.player.innerHTML = (crResults.length ? crResults : [{ id: cr.id, name: cr.name, team: "" }]).map((p) => `<option value="${p.id}">${esc(p.name)}${p.team ? ` · ${esc(p.team)}` : ""}</option>`).join("");
   crEls.player.value = cr.id;
   if (!crData) return;
-  crEls.team.innerHTML = crData.teams.map(({ team, seasons }) => `<option value="${team.id}">${esc(team.name)}${seasons ? ` (${seasons} ${seasons === 1 ? "stagione" : "stagioni"})` : ""}</option>`).join("");
+  crEls.team.innerHTML = `<option value="none">Nessuna squadra (colori 5DWN)</option>` + crData.teams.map(({ team, seasons }) => `<option value="${team.id}">${esc(team.name)}${seasons ? ` (${seasons} ${seasons === 1 ? "stagione" : "stagioni"})` : ""}</option>`).join("");
   crEls.team.value = cr.team;
   crEls.n.innerHTML = Array.from({ length: CR_MAX }, (_, k) => k + 1).map((n) => `<option value="${n}">${n}</option>`).join("");
   crEls.n.value = String(cr.n);
   const espnOk = crData.reg.length > 0;
   [...crEls.src.options].forEach((o) => (o.disabled = o.value !== "wiki" && !espnOk));
   crEls.detail.value = cr.detail; crEls.rank.value = cr.rank; crEls.src.value = cr.src;
+  crEls.photo.innerHTML = (crData.photos || []).map((x, i) => `<option value="${i}">${esc(x.title)}</option>`).join("") || `<option value="0">Nessuna foto trovata</option>`;
+  crEls.photo.value = String(crPhoto.idx);
+  crEls.px.value = String(crPhoto.x); crEls.py.value = String(crPhoto.y); crEls.pz.value = String(crPhoto.z);
+  const cut = !!crData.photos?.[crPhoto.idx]?.cut && !crPhotoUpload && !crEls.photoUrl.value.trim();
+  [crEls.px, crEls.py, crEls.pz].forEach((el) => (el.closest(".select-field").hidden = cut));
   crEls.wiki.value = cr.wiki || "";
   crEls.wiki.placeholder = crData.wiki ? `Automatica: ${crData.wiki.page}` : "Non trovata: scrivi il titolo della pagina";
   const list = crStatList();
@@ -4236,10 +4269,14 @@ async function crLoadPlayer({ fresh = false } = {}) {
     const wikiPhoto = wiki?.page ? await getWikiPhoto(wiki.page).then((r) => r.data).catch(() => null) : null;
     if (seq !== crSeq) return;
     crData = { athlete: ath, reg, post, wiki, teams, years: allYears.length ? [Math.min(...allYears), Math.max(...allYears)] : null, headshot: hsOk ? hs : null, wikiPhoto, items: crItems(wiki) };
-    if (!crData.teams.some((x) => String(x.team.id) === String(cr.team))) cr.team = String(crData.teams[0]?.team.id || "");
+    if (cr.team !== "none" && !crData.teams.some((x) => String(x.team.id) === String(cr.team))) cr.team = String(crData.teams[0]?.team.id || "none");
     const tinfo = crData.teams.find((x) => String(x.team.id) === String(cr.team));
     crData.teamInfo = tinfo ? await teamInSeason(tinfo.team, tinfo.last).catch(() => tinfo.team) : null;
-    crData.ranks = await crLoadRanks(crData);
+    const [ranks, photos] = await Promise.all([crLoadRanks(crData), crPhotoList(ath, wiki, teams, crData.headshot, wikiPhoto)]);
+    crData.ranks = ranks; crData.photos = photos;
+    // foto di partenza: una in campo se c'è, altrimenti il profilo ESPN o la foto Wikipedia
+    crPhoto = { idx: photos[0]?.score >= 6 ? 0 : Math.max(0, photos.findIndex((x) => x.cut || x.score === -1)), x: 50, y: 25, z: 100 };
+    await crEnsureDims(photos[crPhoto.idx]?.url);
     if (seq !== crSeq) return;
     if (fresh) {
       // difensori di prima del 2001: ESPN non ha i tackle di quegli anni, meglio i numeri della scheda Wikipedia
@@ -4274,7 +4311,7 @@ async function crSearch() {
     crResults = [...espn, ...extra].sort((a, b) => (norm(b.name) === norm(q)) - (norm(a.name) === norm(q)));
     if (!crResults.length) { status.textContent = `Nessun giocatore NFL trovato per "${q}".`; return; }
     const p = crResults[0];
-    Object.assign(cr, { id: p.id, name: p.name, wiki: p.id.startsWith("wiki:") ? p.id.slice(5) : "", team: "" });
+    Object.assign(cr, { id: p.id, name: p.name, wiki: p.id.startsWith("wiki:") ? p.id.slice(5) : "", team: cr.team === "none" ? "none" : "" });
     crRenderControls();
     crLoadPlayer({ fresh: true });
   } catch (err) {
@@ -4287,8 +4324,14 @@ crEls.q.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventD
 crEls.player.addEventListener("change", () => {
   const p = crResults.find((x) => x.id === crEls.player.value);
   if (!p) return;
-  Object.assign(cr, { id: p.id, name: p.name, wiki: p.id.startsWith("wiki:") ? p.id.slice(5) : "", team: "" });
+  Object.assign(cr, { id: p.id, name: p.name, wiki: p.id.startsWith("wiki:") ? p.id.slice(5) : "", team: cr.team === "none" ? "none" : "" });
   crLoadPlayer({ fresh: true });
+});
+for (const k of ["px", "py", "pz"]) crEls[k].addEventListener("change", () => { crPhoto[{ px: "x", py: "y", pz: "z" }[k]] = Number(crEls[k].value); renderAll(); });
+crEls.photo.addEventListener("change", async () => {
+  crPhoto = { idx: Number(crEls.photo.value), x: 50, y: 25, z: 100 };
+  await crEnsureDims(crData.photos[crPhoto.idx]?.url);
+  crRenderControls(); renderAll();
 });
 crEls.team.addEventListener("change", async () => {
   cr.team = crEls.team.value; crSave();
@@ -4305,7 +4348,7 @@ crEls.slots.addEventListener("change", (e) => { const i = e.target.dataset.slot;
 crEls.photoUrl.addEventListener("change", async () => {
   const url = crEls.photoUrl.value.trim();
   if (!url) { renderAll(); return; }
-  if (await customPhotoOk(url)) renderAll();
+  if (await customPhotoOk(url)) { await crEnsureDims(url); crRenderControls(); renderAll(); }
   else { crEls.photoUrl.value = ""; status.textContent = "Questa immagine non si può usare nel PNG (il sito che la ospita non lo permette): scaricala e caricala con \"File\"."; }
 });
 crEls.photoFile.addEventListener("change", (e) => {
@@ -4314,19 +4357,19 @@ crEls.photoFile.addEventListener("change", (e) => {
   if (crPhotoUpload) URL.revokeObjectURL(crPhotoUpload);
   crPhotoUpload = URL.createObjectURL(file);
   e.target.value = "";
-  renderAll();
+  crEnsureDims(crPhotoUpload).then(() => { crRenderControls(); renderAll(); });
 });
 crEls.photoReset.addEventListener("click", () => {
   if (crPhotoUpload) URL.revokeObjectURL(crPhotoUpload);
   crPhotoUpload = null; crEls.photoUrl.value = "";
-  renderAll();
+  crRenderControls(); renderAll();
 });
 
 function renderCareerStage(stage) {
   const { W, H, root } = stage;
-  const a = crData.athlete, t = crData.teamInfo || crData.teams[0]?.team;
-  if (!t) return;
-  const col = cellColor(t), alt = t.alt && !/^#?f{3,6}$/i.test(t.alt) ? t.alt : "#c8102e";
+  const a = crData.athlete, t = cr.team === "none" ? null : crData.teamInfo || crData.teams[0]?.team || null;
+  // senza squadra: pannello nei colori 5DWN, niente loghi
+  const col = t ? cellColor(t) : SP_NAVY, alt = t ? (t.alt && !/^#?f{3,6}$/i.test(t.alt) ? t.alt : "#c8102e") : CR_ORANGE;
   const P = SP.panel;
   // sfondo e pannello squadra: identici al Confronto stat player
   const extra = `<path d="${spCurve(H)} L0,${H} L0,0 Z" fill="${col}"/>
@@ -4341,14 +4384,23 @@ function renderCareerStage(stage) {
   // foto: caricata / URL / scontornata ESPN / Wikipedia
   const custom = crPhotoUpload || crEls.photoUrl.value.trim();
   const panelW = P.top + P.red, panelH = H - P.band;
+  const pick = custom ? { url: custom, upload: !!crPhotoUpload } : crData.photos?.[crPhoto.idx];
   let photo = "";
-  if (custom) photo = `<img class="g-logo g-cover" ${crPhotoUpload ? "" : 'crossorigin="anonymous"'} src="${esc(custom)}" alt="" style="left:0;top:${P.band}px;width:${panelW}px;height:${panelH}px">`;
-  else if (crData.headshot) photo = `<div class="g-clip" style="position:absolute;overflow:hidden;left:0;top:${P.band}px;width:${panelW}px;height:${panelH}px">
-        <img class="g-logo" crossorigin="anonymous" src="${crData.headshot}" alt="" style="left:-150px;top:${panelH - 640}px;width:${640 * (600 / 436)}px;height:640px"></div>`;
-  else if (crData.wikiPhoto) photo = `<img class="g-logo g-cover" crossorigin="anonymous" src="${esc(crData.wikiPhoto)}" alt="" style="left:0;top:${P.band}px;width:${panelW}px;height:${panelH}px">`;
+  if (pick?.cut) photo = `<div class="g-clip" style="position:absolute;overflow:hidden;left:0;top:${P.band}px;width:${panelW}px;height:${panelH}px">
+        <img class="g-logo" crossorigin="anonymous" src="${pick.url}" alt="" style="left:-150px;top:${panelH - 640}px;width:${640 * (600 / 436)}px;height:640px"></div>`;
+  else if (pick) {
+    // foto che riempie il pannello, con inquadratura e zoom scelti (stesse misure nel PNG)
+    const d = crDims[pick.url];
+    if (!d) crEnsureDims(pick.url).then(() => renderAll());
+    if (d?.w) {
+      const k = Math.max(panelW / d.w, panelH / d.h) * (crPhoto.z / 100), dw = d.w * k, dh = d.h * k;
+      photo = `<div class="g-clip" style="position:absolute;overflow:hidden;left:0;top:${P.band}px;width:${panelW}px;height:${panelH}px">
+        <img class="g-logo" ${pick.upload ? "" : 'crossorigin="anonymous"'} src="${esc(pick.url)}" alt="" style="left:${(panelW - dw) * (crPhoto.x / 100)}px;top:${(panelH - dh) * (crPhoto.y / 100)}px;width:${dw}px;height:${dh}px"></div>`;
+    }
+  }
   // testi in alto
   const pos = a.pos || "";
-  const teamLine = `${(t.name || "").toUpperCase()}${pos ? ` · ${pos}` : ""}`;
+  const teamLine = t ? `${(t.name || "").toUpperCase()}${pos ? ` · ${pos}` : ""}` : CR_POS_NAME[pos] || (a.posName || pos).toUpperCase();
   const title = ovr("title", (a.name || "").toUpperCase());
   const slots = cr.slots.slice(0, cr.n).map(crSlot).filter(Boolean);
   const hasStats = slots.some((x) => x.kind === "s");
@@ -4396,12 +4448,12 @@ function renderCareerStage(stage) {
   root.style.height = `${H}px`;
   root.innerHTML = `${bg}
     <div class="gfx-layer" style="width:${W}px;height:${H}px">
-      <img class="g-logo" crossorigin="anonymous" src="${teamLogoUrl(t, 500)}" alt="" style="left:1180px;top:60px;width:760px;height:760px;opacity:0.07">
+      ${t ? `<img class="g-logo" crossorigin="anonymous" src="${teamLogoUrl(t, 500)}" alt="" style="left:1180px;top:60px;width:760px;height:760px;opacity:0.07">` : ""}
       ${photo}
       ${overlay}
       <img class="g-logo" src="assets/5dwn-logo-light.png" alt="5DWN" style="left:${SP.brand.x}px;top:${SP.brand.y}px;width:${SP.brand.h * (678 / 576)}px;height:${SP.brand.h}px">
-      <img class="g-logo" crossorigin="anonymous" src="${teamLogoUrl(t, 120)}" alt="" style="left:${SP.teamLine.x}px;top:${SP.teamLine.cap + 11 - SP.teamLine.logoW / 2}px;width:${SP.teamLine.logoW}px;height:${SP.teamLine.logoW}px">
-      ${T("spTeam", teamLine, SP.teamLine.textX, SP.teamLine.cap, "left", { color: SP_NAVY, maxW: 900 })}
+      ${t ? `<img class="g-logo" crossorigin="anonymous" src="${teamLogoUrl(t, 120)}" alt="" style="left:${SP.teamLine.x}px;top:${SP.teamLine.cap + 11 - SP.teamLine.logoW / 2}px;width:${SP.teamLine.logoW}px;height:${SP.teamLine.logoW}px">` : ""}
+      ${T("spTeam", teamLine, t ? SP.teamLine.textX : SP.title.x, SP.teamLine.cap, "left", { color: SP_NAVY, maxW: 900 })}
       ${span ? `${rectBar(SP.year.rule, SP_NAVY)}${T("stInk", span, SP.year.right, SP.year.cap, "right", { scale: 1.1 })}` : ""}
       ${title ? T("week", title, SP.title.x, SP.title.cap, "left", { color: SP_NAVY, scale: SP.title.h / STYLES.week.ref[1], maxW: SP.title.maxW }) : ""}
       ${sub ? `${rectBar(SP.sub.rule, SP_NAVY)}${T("cmpSub", sub, SP.sub.x, SP.sub.cap, "left", { color: SP_NAVY, scale: SP.sub.h / STYLES.cmpSub.ref[1], maxW: 1130 })}` : ""}

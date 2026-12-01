@@ -20,8 +20,8 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,100..900;1,62..125,100..900&family=Barlow+Condensed:wght@500;600;700;800&family=Barlow:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap">
   <link rel="preconnect" href="https://site.api.espn.com" crossorigin>
   <link rel="preconnect" href="https://a.espncdn.com">
-  <link rel="stylesheet" href="assets/css/style.css?v=202612011610">
-  <link rel="stylesheet" href="assets/css/studio.css?v=202612011610">
+  <link rel="stylesheet" href="assets/css/style.css?v=202612011617">
+  <link rel="stylesheet" href="assets/css/studio.css?v=202612011617">
 </head>
 <body>
   <header id="site-header" class="site-header">
@@ -167,10 +167,18 @@
         <div id="cr-slots" class="cr-picks"></div>
         <div class="cmp-row">
           <label class="select-field"><span class="select-label">Pagina Wikipedia del palmares</span><input type="text" id="cr-wiki" class="text-input" placeholder="Automatica" autocomplete="off"></label>
-          <div class="select-field"><span class="select-label">Foto</span><div class="cmp-photo">
+        </div>
+        <div class="cmp-row">
+          <label class="select-field"><span class="select-label">Foto</span><span class="select-wrap"><select id="cr-photo" class="select" aria-label="Foto" autocomplete="off"></select></span></label>
+          <label class="select-field"><span class="select-label">Inquadratura orizzontale</span><span class="select-wrap"><select id="cr-px" class="select" aria-label="Inquadratura orizzontale" autocomplete="off"><option value="0">Tutta a sinistra</option><option value="25">Sinistra</option><option value="50">Centro</option><option value="75">Destra</option><option value="100">Tutta a destra</option></select></span></label>
+          <label class="select-field"><span class="select-label">Inquadratura verticale</span><span class="select-wrap"><select id="cr-py" class="select" aria-label="Inquadratura verticale" autocomplete="off"><option value="0">In alto</option><option value="25">Alto</option><option value="50">Centro</option><option value="75">Basso</option><option value="100">In basso</option></select></span></label>
+          <label class="select-field"><span class="select-label">Zoom</span><span class="select-wrap"><select id="cr-pz" class="select" aria-label="Zoom" autocomplete="off"><option value="100">100%</option><option value="115">115%</option><option value="130">130%</option><option value="150">150%</option><option value="175">175%</option><option value="200">200%</option></select></span></label>
+        </div>
+        <div class="cmp-row">
+          <div class="select-field"><span class="select-label">Oppure foto tua</span><div class="cmp-photo">
             <input type="url" id="cr-photourl" class="text-input" placeholder="Incolla un URL (facoltativo)" autocomplete="off">
             <label class="btn" style="cursor:pointer">File<input type="file" id="cr-photofile" accept="image/*" hidden></label>
-            <button type="button" class="btn" id="cr-photoreset">Foto automatica</button>
+            <button type="button" class="btn" id="cr-photoreset">Togli foto mia</button>
           </div></div>
         </div>
       </div>
@@ -498,6 +506,6 @@
   </main>
 
   <footer id="site-footer" class="site-footer"></footer>
-  <script type="module" src="assets/js/pages/studio.js?v=202612011610"></script>
+  <script type="module" src="assets/js/pages/studio.js?v=202612011617"></script>
 </body>
 </html>

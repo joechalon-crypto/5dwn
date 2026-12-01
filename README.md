@@ -243,8 +243,12 @@ tutti uguali (da 1 a 9). Ogni riquadro, dalla sua tendina, è un premio o un num
 - **Rank all-time** ("1° ALL-TIME NFL") dalle liste Wikipedia "List of NFL career … leaders" (stagione regolare:
   si vede solo con i numeri di stagione regolare o della scheda Wikipedia; se il giocatore non è in lista, niente rank).
 **Cerca giocatore** usa ESPN più Wikipedia, così si trovano anche le leggende che ESPN non ha (es. Jerry Rice).
-Squadra del pannello: quella con più stagioni, cambiabile. Foto: scontornata ESPN, altrimenti Wikipedia, oppure
-URL/file. Pagina Wikipedia correggibile a mano se quella trovata è sbagliata.
+Squadra del pannello: quella con più stagioni, un'altra della carriera oppure **Nessuna squadra** (pannello blu e
+arancio 5DWN, niente loghi, in alto il ruolo per esteso; la scelta resta anche cambiando giocatore).
+**Foto**: in automatico una foto in campo da Wikimedia Commons (prima quelle di partita e verticali, con nome o
+squadra nel titolo), altrimenti il profilo ESPN scontornato o la foto Wikipedia; dalla tendina tutte le altre,
+con inquadratura orizzontale/verticale e zoom (uguali nel PNG). Oppure URL/file propri.
+Pagina Wikipedia correggibile a mano se quella trovata è sbagliata.
 
 **Template 15 — Tag risultato** (`?t=tag-risultato`, riferimento "SEA vs CHI · RESULT" senza la
 scritta RESULT e senza l'etichetta della partita): PNG 1504×396 con sfondo trasparente, da mettere sotto
