@@ -5,8 +5,8 @@
 // "NFL Calendar-selection (1).png" (riportato a 1920×1080).
 // ============================================================================
 
-import { renderChrome, loading, showError, esc, espnImg, weekLabel, weekRange, tvItalia, dayKey } from "../ui.js?v=202612011601";
-import { getScoreboard, getWeek, getStandings, getSummary, getPlayerMedia, getWebPhotos, getTeams, getSchedule, getRoster, getGamelog, getAthleteRanking, getTeamSeason, getQualified, getEventTeamStats, getSeasonPlayers, getTeamHistory, getTeamStaff, getWikiPhoto, setCurrentSeason, currentWeekIndex, getAthlete, getCareerStats, getWikiCareer, searchPlayers, searchWikiPlayers } from "../api.js?v=202612011601";
+import { renderChrome, loading, showError, esc, espnImg, weekLabel, weekRange, tvItalia, dayKey } from "../ui.js?v=202612011610";
+import { getScoreboard, getWeek, getStandings, getSummary, getPlayerMedia, getWebPhotos, getTeams, getSchedule, getRoster, getGamelog, getAthleteRanking, getTeamSeason, getQualified, getEventTeamStats, getSeasonPlayers, getTeamHistory, getTeamStaff, getWikiPhoto, setCurrentSeason, currentWeekIndex, getAthlete, getCareerStats, getWikiCareer, searchPlayers, searchWikiPlayers, getCareerLeaders } from "../api.js?v=202612011610";
 
 renderChrome("");
 
@@ -3959,11 +3959,21 @@ document.getElementById("dl-statsplit").addEventListener("click", () => {
 // Palmares e numeri di carriera di un giocatore (anche ritirato: Brady, Rodgers…). Stile Confronto stat player:
 // pannello squadra con la foto a sinistra, a destra riquadri del palmares (Wikipedia) e numeri di carriera (ESPN).
 const CR_KEY = "5dwn:palmares";
-const CR_MAX_TILES = 8, CR_MAX_STATS = 6;
-const CR = { x: 640, w: 1220, top: 360, bot: 1040, gap: 16, tileH2: 150, tileH1: 196, statH: 214, hdrGap: 34 };
+const CR_MAX = 9;
+const CR = { x: 640, w: 1220, top: 372, bot: 1040, gap: 16 };
+const CR_COLS = { 1: 1, 2: 2, 3: 3, 4: 2, 5: 3, 6: 3, 7: 4, 8: 4, 9: 3 };
 const CR_ORANGE = "#f7b263";
+// Trofeo Lombardi stilizzato (pallone inclinato sul piedistallo), arancio pieno con le cuciture blu
+const CR_LOMBARDI = (() => {
+  const laces = [12, 17, 22, 27, 32].map((y) => `M17.3 ${y}L22.7 ${y}`).join("");
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 100"><g fill="#f7b263">`
+    + `<path d="M20 1.5C32.5 10 32.5 32 20 41C7.5 32 7.5 10 20 1.5Z" transform="rotate(-8 20 41)"/>`
+    + `<path d="M18.5 40.5L21.5 40.5Q22.6 68 27 87L13 87Q17.4 68 18.5 40.5Z"/><rect x="11" y="86.5" width="18" height="4.5"/><rect x="9" y="91" width="22" height="7"/></g>`
+    + `<g transform="rotate(-8 20 41)" stroke="#13224a" stroke-width="1.6" stroke-linecap="round" fill="none"><path d="M20 9.5L20 34.5${laces}"/></g></svg>`;
+  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+})();
 const cr = (() => {
-  const d = { id: "2330", name: "Tom Brady", ntiles: 6, detail: "yes", src: "reg", nstats: 5, tiles: [], stats: [], team: "", wiki: "" };
+  const d = { id: "2330", name: "Tom Brady", n: 6, slots: [], detail: "yes", rank: "yes", src: "reg", team: "", wiki: "" };
   try { return Object.assign(d, JSON.parse(localStorage.getItem(CR_KEY) || "{}")); } catch { return d; }
 })();
 const crSave = () => { try { localStorage.setItem(CR_KEY, JSON.stringify(cr)); } catch { /* storage non disponibile */ } };
@@ -3972,9 +3982,8 @@ let crResults = [];
 let crPhotoUpload = null;
 const crEls = {
   q: document.getElementById("cr-q"), search: document.getElementById("cr-search"), player: document.getElementById("cr-player"),
-  team: document.getElementById("cr-team"), ntiles: document.getElementById("cr-ntiles"), detail: document.getElementById("cr-detail"),
-  src: document.getElementById("cr-src"), nstats: document.getElementById("cr-nstats"), wiki: document.getElementById("cr-wiki"),
-  tiles: document.getElementById("cr-tiles"), stats: document.getElementById("cr-stats"),
+  team: document.getElementById("cr-team"), n: document.getElementById("cr-n"), detail: document.getElementById("cr-detail"), rank: document.getElementById("cr-rank"),
+  src: document.getElementById("cr-src"), wiki: document.getElementById("cr-wiki"), slots: document.getElementById("cr-slots"),
   photoUrl: document.getElementById("cr-photourl"), photoFile: document.getElementById("cr-photofile"), photoReset: document.getElementById("cr-photoreset"),
 };
 
@@ -4012,7 +4021,7 @@ function crItems(w) {
     const key = `h${i}`, detail = h.detail;
     if (/all-decade team/i.test(h.label)) { decades.push((/(\d{4}s)/.exec(h.label) || [])[1] || h.label); return; }
     const a = CR_AWARDS.find(([re]) => re.test(h.label));
-    if (a) { out.push({ key, big: String(h.count), label: h.count > 1 ? a[2] : a[1], detail, prio: a[3] + i / 100 }); return; }
+    if (a) { out.push({ key, big: String(h.count), count: h.count, label: h.count > 1 ? a[2] : a[1], detail, prio: a[3] + i / 100, lombardi: a[3] === 1 }); return; }
     const lead = /^(nfl|afl)\s+(.+?)\s+leader$/i.exec(h.label);
     if (lead) {
       const l = CR_LEADERS.find(([re]) => re.test(lead[2]));
@@ -4039,20 +4048,29 @@ const CR_STAT_IT = {
 const crNum = (v) => (v == null || v === "" || v === "-" ? null : Number(String(v).replace(/,/g, "")));
 const crFmt = (n, dec = 0) => (n == null || Number.isNaN(n) ? null : dec ? n.toFixed(dec).replace(".", ",") : String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, "."));
 /** Elenco statistiche disponibili per la fonte scelta: { key, label, value (testo) }. */
-function crStatList() {
+function crStatList(src = cr.src) {
   if (!crData) return [];
-  if (cr.src === "wiki") {
+  const list = crStatListRaw(src);
+  // vittorie da QB (stagione regolare): ESPN non le ha, arrivano dalla classifica all-time di Wikipedia
+  const w = crData.ranks?.["Vittorie da QB"];
+  if (w?.value && src !== "post" && src !== "all" && !list.some((x) => x.label === "Vittorie da QB")) list.splice(Math.min(2, list.length), 0, { key: "qbwins", label: "Vittorie da QB", value: w.value });
+  // rank all-time NFL: le classifiche Wikipedia sono di stagione regolare
+  for (const x of list) x.rank = src === "reg" || src === "wiki" ? crData.ranks?.[x.label]?.rank || null : null;
+  return list;
+}
+function crStatListRaw(src) {
+  if (src === "wiki") {
     const ys = new Set((crData.wiki?.pastTeams || []).flatMap((pt) => Array.from({ length: pt.to - pt.from + 1 }, (_, k) => pt.from + k)));
     return [
       ...(ys.size ? [{ key: "seasons", label: "Stagioni", value: String(ys.size) }] : []),
       ...(crData.wiki?.stats || []).map((s, i) => ({ key: `w${i}`, label: crWikiLabel(s.label), value: s.value.replace(/(\d),(?=\d{3})/g, "$1.").replace(/(\d)\.(\d)%/, "$1,$2%") })),
     ];
   }
-  const sets = cr.src === "post" ? [crData.post] : cr.src === "all" ? [crData.reg, crData.post] : [crData.reg];
+  const sets = src === "post" ? [crData.post] : src === "all" ? [crData.reg, crData.post] : [crData.reg];
   const out = [], seen = new Set();
-  const years = new Set(), seasons = cr.src === "post" ? crData.post : crData.reg;
+  const years = new Set(), seasons = src === "post" ? crData.post : crData.reg;
   for (const c of seasons || []) for (const r of c.rows) years.add(r.year);
-  if (years.size) out.push({ key: "seasons", label: cr.src === "post" ? "Stagioni ai playoff" : "Stagioni", value: String(years.size) });
+  if (years.size) out.push({ key: "seasons", label: src === "post" ? "Stagioni ai playoff" : "Stagioni", value: String(years.size) });
   const cats = [...new Set(sets.flat().map((c) => c.name))];
   for (const cat of cats) {
     const it = CR_STAT_IT[cat];
@@ -4097,13 +4115,38 @@ const CR_WIKI_IT = {
   "field goal percentage": "% field goal", "extra points made": "Extra point segnati", "points scored": "Punti segnati", "return yards": "Yard su ritorno", "games played": "Partite",
 };
 const crWikiLabel = (l) => CR_WIKI_IT[l.toLowerCase()] || l;
+// Numeri proposti per ruolo (per etichetta: valgono sia per ESPN sia per la scheda Wikipedia)
 const CR_DEFAULT_STATS = {
-  QB: ["gp", "passing.YDS", "passing.TD", "passing.RTG", "passing.CMP%", "passing.INT"],
-  RB: ["gp", "rushing.YDS", "rushing.TD", "rushing.AVG", "receiving.YDS", "receiving.REC"],
-  WR: ["gp", "receiving.REC", "receiving.YDS", "receiving.TD", "receiving.AVG", "receiving.LNG"],
-  K: ["gp", "kicking.FGM", "kicking.FG%", "kicking.PTS", "kicking.LNG", "kicking.XPM"],
-  DEF: ["gp", "defensive.TOT", "defensive.SACK", "defensive.INT", "defensive.FF", "defensive.PD"],
+  QB: ["TD su passaggio", "Yard su passaggio", "Vittorie da QB", "Passer rating", "% completi", "Partite"],
+  RB: ["Yard su corsa", "TD su corsa", "Yard per portata", "Yard su ricezione", "Partite"],
+  WR: ["Ricezioni", "Yard su ricezione", "TD su ricezione", "Yard per ricezione", "Partite"],
+  K: ["Field goal segnati", "% field goal", "Punti segnati", "Field goal più lungo", "Partite"],
+  DEF: ["Sack", "Intercetti", "Tackle", "Fumble forzati", "Partite"],
 };
+// Classifiche all-time di Wikipedia per il rank storico (stagione regolare)
+const CR_RANK_PAGES = {
+  "TD su passaggio": "passing touchdowns", "Yard su passaggio": "passing yards", "Passer rating": "passer rating", "Passaggi completati": "passing completions",
+  "Vittorie da QB": "quarterback wins", "Yard su corsa": "rushing yards", "TD su corsa": "rushing touchdowns", "Yard su ricezione": "receiving yards",
+  Ricezioni: "receptions", "TD su ricezione": "receiving touchdowns", Sack: "sacks", Intercetti: "interceptions", Tackle: "tackles", "Punti segnati": "scoring",
+};
+/** Rank (e valore della riga) del giocatore nelle classifiche all-time: solo quelle dei numeri che ha davvero. */
+async function crLoadRanks(data) {
+  const labels = new Set();
+  for (const src of ["reg", "wiki"]) for (const x of crStatListRaw.call(null, src)) if (CR_RANK_PAGES[x.label] && Number(String(x.value).replace(/[^\d,]/g, "").replace(",", ".")) > 0) labels.add(x.label);
+  if (posGroup(data.athlete.pos || "") === "QB") labels.add("Vittorie da QB");
+  const keys = [data.wiki?.page, data.athlete.name].filter(Boolean).map((k) => k.toLowerCase());
+  const ranks = {};
+  await Promise.all([...labels].map(async (label) => {
+    try {
+      const { hdr, rows } = (await getCareerLeaders(`List of NFL career ${CR_RANK_PAGES[label]} leaders`)).data;
+      const row = rows.find((r) => r.k.some((k) => keys.includes(k.toLowerCase())) || r.c.some((c) => keys.includes(c.replace(/[^A-Za-z .'-]/g, "").trim().toLowerCase())));
+      if (!row) return;
+      const vi = hdr.findIndex((h) => /career wins/i.test(h));
+      ranks[label] = { rank: row.r, value: vi >= 0 ? row.c[row.full ? vi : vi - 1] || "" : "" };
+    } catch { /* classifica non disponibile */ }
+  }));
+  return ranks;
+}
 const CR_POS = [[/quarterback/i, "QB"], [/running back|halfback/i, "RB"], [/fullback/i, "FB"], [/wide receiver|split end|flanker/i, "WR"], [/tight end/i, "TE"],
   [/linebacker/i, "LB"], [/defensive end/i, "DE"], [/defensive tackle|nose tackle/i, "DT"], [/cornerback/i, "CB"], [/safety/i, "S"],
   [/offensive tackle|^tackle/i, "OT"], [/guard/i, "G"], [/center/i, "C"], [/kicker/i, "K"], [/punter/i, "P"]];
@@ -4117,12 +4160,20 @@ function crTeamByName(name) {
   return teamList.find((t) => t.name.toLowerCase() === n) || teamList.find((t) => t.nickname && n.endsWith(` ${t.nickname.toLowerCase()}`)) || null;
 }
 function crDefaults() {
-  const items = crData.items, list = crStatList();
-  cr.tiles = items.slice(0, CR_MAX_TILES).map((x) => x.key);
-  cr.ntiles = Math.max(1, Math.min(6, items.filter((x) => x.prio < 40).length || items.length || 1)); // premi NFL, non college e simili
+  const pal = crData.items.filter((x) => x.prio < 40), rest = crData.items.filter((x) => x.prio >= 40);
+  const list = crStatList();
   const want = CR_DEFAULT_STATS[posGroup(crData.athlete.pos || "QB")] || [];
-  const keys = list.map((s) => s.key);
-  cr.stats = [...want.filter((k) => keys.includes(k)), ...keys.filter((k) => !want.includes(k))].slice(0, CR_MAX_STATS);
+  const stats = [...want.map((l) => list.find((x) => x.label === l)).filter(Boolean), ...list.filter((x) => !want.includes(x.label))];
+  const nP = Math.min(pal.length, Math.max(3, 6 - stats.length));
+  cr.slots = [...pal.slice(0, nP).map((x) => `p:${x.key}`), ...stats.slice(0, 6 - nP).map((x) => `s:${x.label}`), ...pal.slice(nP).map((x) => `p:${x.key}`), ...stats.slice(6 - nP).map((x) => `s:${x.label}`), ...rest.map((x) => `p:${x.key}`)].slice(0, CR_MAX);
+  cr.n = Math.max(1, Math.min(6, cr.slots.length));
+}
+/** Voce di un riquadro: premio del palmares o numero di carriera (con rank all-time). */
+function crSlot(id) {
+  if (!id) return null;
+  if (id.startsWith("p:")) { const it = crData.items.find((x) => x.key === id.slice(2)); return it ? { kind: "p", ...it } : null; }
+  const st = crStatList().find((x) => x.label === id.slice(2));
+  return st ? { kind: "s", big: st.value, label: st.label.toUpperCase(), rank: cr.rank === "yes" ? st.rank : null } : null;
 }
 function crRenderControls() {
   crEls.player.innerHTML = (crResults.length ? crResults : [{ id: cr.id, name: cr.name, team: "" }]).map((p) => `<option value="${p.id}">${esc(p.name)}${p.team ? ` · ${esc(p.team)}` : ""}</option>`).join("");
@@ -4130,21 +4181,19 @@ function crRenderControls() {
   if (!crData) return;
   crEls.team.innerHTML = crData.teams.map(({ team, seasons }) => `<option value="${team.id}">${esc(team.name)}${seasons ? ` (${seasons} ${seasons === 1 ? "stagione" : "stagioni"})` : ""}</option>`).join("");
   crEls.team.value = cr.team;
-  const items = crData.items;
-  crEls.ntiles.innerHTML = Array.from({ length: Math.min(CR_MAX_TILES, Math.max(1, items.length)) }, (_, k) => k + 1).map((n) => `<option value="${n}">${n}</option>`).join("");
-  crEls.ntiles.value = String(cr.ntiles);
+  crEls.n.innerHTML = Array.from({ length: CR_MAX }, (_, k) => k + 1).map((n) => `<option value="${n}">${n}</option>`).join("");
+  crEls.n.value = String(cr.n);
   const espnOk = crData.reg.length > 0;
   [...crEls.src.options].forEach((o) => (o.disabled = o.value !== "wiki" && !espnOk));
-  crEls.detail.value = cr.detail; crEls.src.value = cr.src; crEls.nstats.value = String(cr.nstats);
+  crEls.detail.value = cr.detail; crEls.rank.value = cr.rank; crEls.src.value = cr.src;
   crEls.wiki.value = cr.wiki || "";
   crEls.wiki.placeholder = crData.wiki ? `Automatica: ${crData.wiki.page}` : "Non trovata: scrivi il titolo della pagina";
-  const tileOpts = items.map((x) => `<option value="${x.key}">${esc(`${x.big} · ${x.label}`)}</option>`).join("");
-  crEls.tiles.innerHTML = Array.from({ length: cr.ntiles }, (_, i) => flSel(`data-tile="${i}" aria-label="Riquadro ${i + 1}"`, tileOpts, `Riquadro ${i + 1}`)).join("");
-  crEls.tiles.querySelectorAll("select").forEach((s, i) => (s.value = cr.tiles[i] || ""));
   const list = crStatList();
-  const statOpts = list.map((s) => `<option value="${s.key}">${esc(`${s.label} · ${s.value}`)}</option>`).join("");
-  crEls.stats.innerHTML = Array.from({ length: cr.nstats }, (_, i) => flSel(`data-stat="${i}" aria-label="Numero ${i + 1}"`, statOpts, `Numero ${i + 1}`)).join("");
-  crEls.stats.querySelectorAll("select").forEach((s, i) => (s.value = cr.stats[i] || ""));
+  const opts = `<option value="">Vuoto</option>
+    <optgroup label="Palmares">${crData.items.map((x) => `<option value="p:${esc(x.key)}">${esc(`${x.big} · ${x.label}`)}</option>`).join("")}</optgroup>
+    <optgroup label="Numeri in carriera">${list.map((x) => `<option value="s:${esc(x.label)}">${esc(`${x.label} · ${x.value}${x.rank ? ` · ${x.rank}° all-time` : ""}`)}</option>`).join("")}</optgroup>`;
+  crEls.slots.innerHTML = Array.from({ length: cr.n }, (_, i) => flSel(`data-slot="${i}" aria-label="Riquadro ${i + 1}"`, opts, `Riquadro ${i + 1}`)).join("");
+  crEls.slots.querySelectorAll("select").forEach((sel, i) => (sel.value = cr.slots[i] || ""));
 }
 let crSeq = 0;
 async function crLoadPlayer({ fresh = false } = {}) {
@@ -4190,12 +4239,14 @@ async function crLoadPlayer({ fresh = false } = {}) {
     if (!crData.teams.some((x) => String(x.team.id) === String(cr.team))) cr.team = String(crData.teams[0]?.team.id || "");
     const tinfo = crData.teams.find((x) => String(x.team.id) === String(cr.team));
     crData.teamInfo = tinfo ? await teamInSeason(tinfo.team, tinfo.last).catch(() => tinfo.team) : null;
+    crData.ranks = await crLoadRanks(crData);
+    if (seq !== crSeq) return;
     if (fresh) {
       // difensori di prima del 2001: ESPN non ha i tackle di quegli anni, meglio i numeri della scheda Wikipedia
       const oldDef = crData.years && crData.years[0] < 2001 && posGroup(ath.pos || "") === "DEF" && wiki?.stats?.length;
       cr.src = oldDef || wikiOnly ? "wiki" : cr.src === "wiki" ? "reg" : cr.src;
     }
-    if (fresh || !cr.tiles.length || !cr.stats.length) crDefaults();
+    if (fresh || !cr.slots?.length) crDefaults();
     crSave();
     crRenderControls();
     renderAll();
@@ -4245,18 +4296,12 @@ crEls.team.addEventListener("change", async () => {
   crData.teamInfo = tinfo ? await teamInSeason(tinfo.team, tinfo.last).catch(() => tinfo.team) : null;
   renderAll();
 });
-crEls.ntiles.addEventListener("change", () => { cr.ntiles = Number(crEls.ntiles.value); crSave(); crRenderControls(); renderAll(); });
+crEls.n.addEventListener("change", () => { cr.n = Number(crEls.n.value); crSave(); crRenderControls(); renderAll(); });
 crEls.detail.addEventListener("change", () => { cr.detail = crEls.detail.value; crSave(); renderAll(); });
-crEls.nstats.addEventListener("change", () => { cr.nstats = Number(crEls.nstats.value); crSave(); crRenderControls(); renderAll(); });
-crEls.src.addEventListener("change", () => {
-  cr.src = crEls.src.value;
-  const keys = crStatList().map((s) => s.key);
-  if (!cr.stats.slice(0, cr.nstats).every((k) => keys.includes(k))) { const keep = cr.tiles; crDefaults(); cr.tiles = keep; }
-  crSave(); crRenderControls(); renderAll();
-});
+crEls.rank.addEventListener("change", () => { cr.rank = crEls.rank.value; crSave(); renderAll(); });
+crEls.src.addEventListener("change", () => { cr.src = crEls.src.value; crSave(); crRenderControls(); renderAll(); });
 crEls.wiki.addEventListener("change", () => { cr.wiki = crEls.wiki.value.trim(); crLoadPlayer({ fresh: true }); });
-crEls.tiles.addEventListener("change", (e) => { const i = e.target.dataset.tile; if (i == null) return; cr.tiles[Number(i)] = e.target.value; crSave(); renderAll(); });
-crEls.stats.addEventListener("change", (e) => { const i = e.target.dataset.stat; if (i == null) return; cr.stats[Number(i)] = e.target.value; crSave(); renderAll(); });
+crEls.slots.addEventListener("change", (e) => { const i = e.target.dataset.slot; if (i == null) return; cr.slots[Number(i)] = e.target.value; crSave(); renderAll(); });
 crEls.photoUrl.addEventListener("change", async () => {
   const url = crEls.photoUrl.value.trim();
   if (!url) { renderAll(); return; }
@@ -4305,58 +4350,46 @@ function renderCareerStage(stage) {
   const pos = a.pos || "";
   const teamLine = `${(t.name || "").toUpperCase()}${pos ? ` · ${pos}` : ""}`;
   const title = ovr("title", (a.name || "").toUpperCase());
-  const srcTxt = { reg: "STAGIONE REGOLARE", post: "PLAYOFF", all: "STAGIONE REGOLARE + PLAYOFF", wiki: "STAGIONE REGOLARE" }[cr.src];
-  const sub = ovr("sub", "PALMARES E NUMERI IN CARRIERA");
+  const slots = cr.slots.slice(0, cr.n).map(crSlot).filter(Boolean);
+  const hasStats = slots.some((x) => x.kind === "s");
+  const sub = ovr("sub", `PALMARES E NUMERI IN CARRIERA${hasStats && cr.src === "post" ? " · PLAYOFF" : hasStats && cr.src === "all" ? " · CON I PLAYOFF" : ""}`);
   const span = crData.years ? (crData.years[0] === crData.years[1] ? String(crData.years[0]) : `${crData.years[0]}–${crData.years[1]}`) : "";
-  // riquadri del palmares
-  const items = cr.tiles.slice(0, cr.ntiles).map((k) => crData.items.find((x) => x.key === k)).filter(Boolean);
-  const stats = cr.stats.slice(0, cr.nstats).map((k) => crStatList().find((s) => s.key === k)).filter(Boolean);
-  const rowsN = items.length > 4 ? 2 : items.length ? 1 : 0;
-  const perRow = rowsN === 2 ? Math.ceil(items.length / 2) : items.length;
-  const tileH = rowsN === 2 ? CR.tileH2 : CR.tileH1;
-  const tilesH = rowsN ? rowsN * tileH + (rowsN - 1) * CR.gap : 0;
-  const blockH = (rowsN ? CR.hdrGap + tilesH : 0) + (stats.length ? (rowsN ? 44 : 0) + CR.hdrGap + CR.statH : 0);
-  let y = CR.top + Math.max(0, (CR.bot - CR.top - blockH) / 2);
+  // griglia unica: premi e numeri nello stesso riquadro (valore grande, etichetta, anni o rank all-time sotto)
   let body = "";
-  if (rowsN) {
-    body += T("spHdr", "PALMARES", CR.x, y, "left", { color: "#8a909a" });
-    y += CR.hdrGap;
-    const tileW = (CR.w - (perRow - 1) * CR.gap) / perRow;
-    const bigK = Math.min(rowsN === 2 ? 1.75 : 2.2, ...items.map((it) => (tileW - 40) / Math.max(1, inkWidth("spVal", it.big))));
-    items.forEach((it, i) => {
-      const r = rowsN === 2 && i >= perRow ? 1 : 0, c = r ? i - perRow : i;
-      const nInRow = r ? items.length - perRow : perRow;
-      const w = (CR.w - (perRow - 1) * CR.gap) / perRow;
-      const x = CR.x + c * (w + CR.gap) + (r && nInRow < perRow ? 0 : 0), ty = y + r * (tileH + CR.gap);
-      const showDet = cr.detail === "yes" && it.detail;
-      const bigScale = bigK;
-      const bigH = STYLES.spVal.ref[1] * bigScale, lblH = STYLES.spBadge.ref[1] * 0.8, detH = STYLES.spSmall.ref[1];
-      const gap1 = rowsN === 2 ? 16 : 22, gap2 = 12;
-      const contentH = bigH + gap1 + lblH + (showDet ? gap2 + detH : 0);
-      const cy = ty + (tileH - contentH) / 2;
-      body += `<div class="g-cell" style="left:${x}px;top:${ty}px;width:${w}px;height:${tileH}px;background:${SP_NAVY}"></div>
-        <div class="g-bar" style="left:${x}px;top:${ty}px;width:${w}px;height:6px;background:${CR_ORANGE}"></div>
-        ${T("spVal", it.big, x + w / 2, cy, "center", { color: CR_ORANGE, scale: bigScale, maxW: w - 30 })}
-        ${T("spBadge", it.label, x + w / 2, cy + bigH + gap1, "center", { color: "#ffffff", scale: 0.8, maxW: w - 28 })}
-        ${showDet ? T("spSmall", it.detail.toUpperCase(), x + w / 2, cy + bigH + gap1 + lblH + gap2, "center", { color: "#aab3cc", maxW: w - 28 }) : ""}`;
-    });
-    y += tilesH + (stats.length ? 44 : 0);
-  }
-  if (stats.length) {
-    body += T("spHdr", `NUMERI IN CARRIERA · ${srcTxt}`, CR.x, y, "left", { color: "#8a909a" });
-    y += CR.hdrGap;
-    const cw = CR.w / stats.length;
-    body += `<div class="g-cell" style="left:${CR.x}px;top:${y}px;width:${CR.w}px;height:${CR.statH}px;background:#ffffff"></div>
-      <div class="g-bar" style="left:${CR.x}px;top:${y + CR.statH - 4}px;width:${CR.w}px;height:4px;background:${SP_NAVY}"></div>`;
-    // stessa misura per tutti i numeri: quella del più largo che entra nella sua colonna
-    const valScale = Math.min(1.9, ...stats.map((s) => (cw - 40) / Math.max(1, inkWidth("spVal", s.value)))), valH = STYLES.spVal.ref[1] * valScale;
-    const lblK = Math.min(1, ...stats.map((s) => (cw - 36) / Math.max(1, inkWidth("spLabel", s.label)))), lblH = STYLES.spLabel.ref[1] * lblK;
-    const cy = y + (CR.statH - (valH + 26 + lblH)) / 2;
-    stats.forEach((s, i) => {
-      const cx = CR.x + cw * (i + 0.5);
-      if (i) body += `<div class="g-bar" style="left:${CR.x + cw * i - 1}px;top:${y + 30}px;width:2px;height:${CR.statH - 60}px;background:#e3e6eb"></div>`;
-      body += `${T("spVal", s.value, cx, cy, "center", { color: SP_NAVY, scale: valScale, maxW: cw - 34 })}
-        ${T("spLabel", s.label, cx, cy + valH + 26, "center", { color: "#3a3f48", scale: lblK })}`;
+  const n = slots.length;
+  if (n) {
+    const cols = CR_COLS[n], rows = Math.ceil(n / cols);
+    const tw = (CR.w - (cols - 1) * CR.gap) / cols;
+    const th = Math.min(rows === 1 ? 280 : 260, (CR.bot - CR.top - (rows - 1) * CR.gap) / rows);
+    const y0 = CR.top + (CR.bot - CR.top - (rows * th + (rows - 1) * CR.gap)) / 2;
+    // stessa misura per tutti i valori: la base dipende dall'altezza, poi si stringe sul più largo
+    const bigK = Math.min(th / 92, ...slots.filter((x) => !x.lombardi).map((x) => (tw - 44) / Math.max(1, inkWidth("spVal", x.big))));
+    const lblK = Math.min(1, th / 190) * 0.85;
+    const bigH = STYLES.spVal.ref[1] * bigK, lblH = STYLES.spBadge.ref[1] * lblK, detH = STYLES.spSmall.ref[1] * Math.min(1.1, th / 170);
+    const gap1 = Math.max(14, th * 0.08), gap2 = Math.max(10, th * 0.05);
+    slots.forEach((it, i) => {
+      const r = Math.floor(i / cols), c = i % cols;
+      const inRow = r === rows - 1 ? n - r * cols : cols;
+      const x = CR.x + (cols - inRow) * (tw + CR.gap) / 2 + c * (tw + CR.gap), y = y0 + r * (th + CR.gap);
+      const sub2 = it.kind === "s" ? (it.rank ? `${it.rank}° ALL-TIME NFL` : "") : cr.detail === "yes" ? it.detail.toUpperCase() : "";
+      // Super Bowl vinti: un trofeo Lombardi per ogni titolo al posto del numero
+      let topH = bigH, top = "";
+      if (it.lombardi) {
+        const N = it.count || 1;
+        let h = bigH * 1.7;
+        const fitH = (tw - 44) / (N * 0.42 + (N - 1) * 0.1);
+        h = Math.min(h, fitH);
+        topH = h;
+        const w1 = h * 0.42, g = h * 0.1, x0 = x + tw / 2 - (N * w1 + (N - 1) * g) / 2;
+        top = Array.from({ length: N }, (_, k) => `<img class="g-logo" alt="" src="${CR_LOMBARDI}" style="left:${x0 + k * (w1 + g)}px;top:{TOP}px;width:${w1}px;height:${h}px">`).join("");
+      }
+      const contentH = topH + gap1 + lblH + (sub2 ? gap2 + detH : 0);
+      const cy = y + (th - contentH) / 2;
+      body += `<div class="g-cell" style="left:${x}px;top:${y}px;width:${tw}px;height:${th}px;background:${SP_NAVY}"></div>
+        <div class="g-bar" style="left:${x}px;top:${y}px;width:${tw}px;height:6px;background:${CR_ORANGE}"></div>
+        ${it.lombardi ? top.replaceAll("{TOP}", String(cy)) : T("spVal", it.big, x + tw / 2, cy, "center", { color: CR_ORANGE, scale: bigK })}
+        ${T("spBadge", it.label, x + tw / 2, cy + topH + gap1, "center", { color: "#ffffff", scale: lblK, maxW: tw - 28 })}
+        ${sub2 ? T(it.kind === "s" ? "spBadge" : "spSmall", sub2, x + tw / 2, cy + topH + gap1 + lblH + gap2, "center", it.kind === "s" ? { color: CR_ORANGE, scale: (detH / STYLES.spBadge.ref[1]) * 0.95, maxW: tw - 28 } : { color: "#aab3cc", scale: detH / STYLES.spSmall.ref[1], maxW: tw - 28 }) : ""}`;
     });
   }
   root.style.width = `${W}px`;

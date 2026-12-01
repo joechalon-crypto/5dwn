@@ -232,15 +232,19 @@ alternative). Solo stagione corrente.
 FG da 30-39 / 40-49 / 50+ yard, extra point, punti. Nel gamelog ESPN sono coppie "segnati-tentati"
 (es. "1-2"): si sommano separatamente e la FG % si ricalcola sui totali. Niente rank NFL per queste voci.
 
-**Template 16 — Palmares carriera** (`?t=palmares`, 16:9, stile Confronto stat player): palmares e numeri
-di carriera di un giocatore, anche ritirato (Brady, Rodgers…). **Cerca giocatore** usa la ricerca ESPN più
-quella di Wikipedia, così si trovano anche le leggende che ESPN non ha (es. Jerry Rice: tutto dalla scheda
-Wikipedia). Palmares dalla scheda Wikipedia (campo "highlights"): Hall of Fame, Super Bowl, MVP, OPOY/DPOY,
-All-Pro, Pro Bowl, All-Decade riuniti, leader NFL, il resto in inglese; fino a 8 riquadri scelti dalle tendine,
-con gli anni sotto (facoltativi). Numeri: stagione regolare, playoff o somma (ESPN, percentuali e rating
-ricalcolati) oppure la scheda Wikipedia, proposta da sola per i difensori di prima del 2001 (ESPN non ha i
-tackle di quegli anni). Squadra del pannello: quella con più stagioni, cambiabile. Foto: scontornata ESPN,
-altrimenti Wikipedia, oppure URL/file. Pagina Wikipedia correggibile a mano se quella trovata è sbagliata.
+**Template 16 — Palmares carriera** (`?t=palmares`, 16:9, stile Confronto stat player): palmares, numeri
+storici e rank all-time di un giocatore, anche ritirato (Brady, Rodgers…), in un'unica griglia di riquadri
+tutti uguali (da 1 a 9). Ogni riquadro, dalla sua tendina, è un premio o un numero di carriera:
+- **Premi** dalla scheda Wikipedia ("highlights"): Hall of Fame, Super Bowl (un trofeo Lombardi per ogni
+  titolo al posto del numero), MVP, OPOY/DPOY, All-Pro, Pro Bowl, All-Decade, leader NFL; anni sotto facoltativi.
+- **Numeri** ESPN (stagione regolare, playoff o somma, con percentuali e rating ricalcolati) oppure dalla scheda
+  Wikipedia, proposta da sola per i difensori di prima del 2001 (ESPN non ha i tackle di quegli anni).
+  Le vittorie da QB arrivano dalla classifica all-time di Wikipedia.
+- **Rank all-time** ("1° ALL-TIME NFL") dalle liste Wikipedia "List of NFL career … leaders" (stagione regolare:
+  si vede solo con i numeri di stagione regolare o della scheda Wikipedia; se il giocatore non è in lista, niente rank).
+**Cerca giocatore** usa ESPN più Wikipedia, così si trovano anche le leggende che ESPN non ha (es. Jerry Rice).
+Squadra del pannello: quella con più stagioni, cambiabile. Foto: scontornata ESPN, altrimenti Wikipedia, oppure
+URL/file. Pagina Wikipedia correggibile a mano se quella trovata è sbagliata.
 
 **Template 15 — Tag risultato** (`?t=tag-risultato`, riferimento "SEA vs CHI · RESULT" senza la
 scritta RESULT e senza l'etichetta della partita): PNG 1504×396 con sfondo trasparente, da mettere sotto

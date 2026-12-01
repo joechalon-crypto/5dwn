@@ -826,6 +826,32 @@ async function loadWikiCareer(name, page) {
   const position = wikiClean(infoboxParam(text, "position") || "").split(/[,/]| and /)[0].trim();
   return { page: hit.title, highlights, records, stats, hof: hofLink ? { year: hofYear } : null, statSeason: wikiClean(infoboxParam(text, "stat_season") || ""), pastTeams, position };
 }
+/**
+ * Classifica all-time di Wikipedia ("List of NFL career … leaders"): righe con rank, link della riga e celle.
+ * Le righe senza la cella del rank (pari merito o seconda squadra dello stesso giocatore) tengono il rank precedente.
+ */
+async function loadCareerLeaders(page) {
+  const json = await fetchJSON(`https://en.wikipedia.org/w/api.php?action=parse&page=${encodeURIComponent(page)}&prop=text&format=json&origin=*&redirects=1`);
+  const doc = new DOMParser().parseFromString(json.parse?.text?.["*"] || "", "text/html");
+  const table = [...doc.querySelectorAll("table.wikitable")].find((t) => [...(t.querySelector("tr")?.children || [])].some((c) => /^rank$/i.test(c.textContent.trim())));
+  if (!table) return { hdr: [], rows: [] };
+  doc.querySelectorAll("style, sup.reference").forEach((el) => el.remove());
+  const hdr = [...table.querySelector("tr").children].map((c) => c.textContent.trim());
+  const rows = [];
+  let rank = null;
+  for (const tr of [...table.querySelectorAll("tr")].slice(1)) {
+    const cells = [...tr.children];
+    const first = (cells[0]?.textContent || "").trim().replace(/[^\dT=]/g, "");
+    const full = /^(T|=)?\d+$/.test(first);
+    if (full) rank = Number(first.replace(/\D/g, ""));
+    if (rank == null) continue;
+    const links = [...tr.querySelectorAll("a")].map((a) => a.getAttribute("title") || "").filter((t) => t && !/season$/i.test(t));
+    rows.push({ r: rank, full, k: links, c: cells.map((c) => c.textContent.replace(/\s+/g, " ").trim()) });
+  }
+  return { hdr, rows };
+}
+export const getCareerLeaders = (page, opts) => cached(`leaders:${page}`, 24 * 60 * MIN, () => loadCareerLeaders(page), opts);
+
 /** Giocatori con la scheda football su Wikipedia (anche le leggende che la ricerca ESPN non trova, es. Jerry Rice). */
 async function loadWikiPlayerSearch(q) {
   const json = await fetchJSON(`https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(`${q} hastemplate:"Infobox gridiron football biography"`)}&srlimit=8&format=json&origin=*`);
