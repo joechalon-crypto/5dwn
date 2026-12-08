@@ -257,6 +257,9 @@ i post IG. Settimana e partita (solo concluse) dalle tendine; trasferta a sinist
 **Stile**: riquadro completo oppure solo loghi e risultato (tutto il resto trasparente, punteggio sempre nero,
 loghi nella versione per sfondi chiari). Colori 5DWN
 (blu e arancio) o delle squadre; punteggio di chi perde nero o grigio. In anteprima la trasparenza è a scacchi.
+Terzo stile **Scoreboard** (ispirato al punteggio in sovrimpressione della Serie A): loghi grandi alle estremità
+su fasce blu (o colori squadra) con filo arancio, riquadro bianco con i punteggi e al centro uno scudo che sporge
+sopra con la gemma blu e il logo 5DWN arancio, e una punta sotto con "FINALE" ("FINALE OT" ai supplementari).
 
 **Template 14 — Ordine draft** (`?t=ordine-draft`, 16:9 e 9:16, stile Playoff picture): primo giro
 previsionale "se la stagione finisse oggi", calcolato da classifica e calendario ESPN (ESPN non pubblica

@@ -5,8 +5,8 @@
 // "NFL Calendar-selection (1).png" (riportato a 1920×1080).
 // ============================================================================
 
-import { renderChrome, loading, showError, esc, espnImg, weekLabel, weekRange, tvItalia, dayKey } from "../ui.js?v=202612081018";
-import { getScoreboard, getWeek, getStandings, getSummary, getPlayerMedia, getWebPhotos, getTeams, getSchedule, getRoster, getGamelog, getAthleteRanking, getTeamSeason, getQualified, getEventTeamStats, getSeasonPlayers, getTeamHistory, getTeamStaff, getWikiPhoto, setCurrentSeason, currentWeekIndex, getAthlete, getCareerStats, getWikiCareer, searchPlayers, searchWikiPlayers, getCareerLeaders } from "../api.js?v=202612081018";
+import { renderChrome, loading, showError, esc, espnImg, weekLabel, weekRange, tvItalia, dayKey } from "../ui.js?v=202612081636";
+import { getScoreboard, getWeek, getStandings, getSummary, getPlayerMedia, getWebPhotos, getTeams, getSchedule, getRoster, getGamelog, getAthleteRanking, getTeamSeason, getQualified, getEventTeamStats, getSeasonPlayers, getTeamHistory, getTeamStaff, getWikiPhoto, setCurrentSeason, currentWeekIndex, getAthlete, getCareerStats, getWikiCareer, searchPlayers, searchWikiPlayers, getCareerLeaders } from "../api.js?v=202612081636";
 
 renderChrome("");
 
@@ -1477,8 +1477,61 @@ for (const k of ["style", "colors", "loser"]) {
     renderAll();
   });
 }
+/**
+ * Stile "Scoreboard": loghi alle estremità su fasce blu, riquadro bianco con i punteggi e al centro
+ * uno scudo che sporge sopra (gemma blu con il logo 5DWN) e una punta sotto con "FINALE".
+ */
+function renderTagScoreboard(stage, g) {
+  const { W, H, root } = stage;
+  const NAVY = "#13224a", ORANGE = "#f7b263", cx = W / 2, cy = 196;
+  const away = g.away.team, home = g.home.team, team = tagOpt.colors === "teams";
+  const colL = team ? ST_CELL[away.abbr] || away.color || NAVY : NAVY, colR = team ? ST_CELL[home.abbr] || home.color || NAVY : NAVY;
+  const nT = cy - 62, nB = cy + 62;              // fasce blu
+  const wT = cy - 88, wB = cy + 88, wx = 345, ws = 26; // riquadro bianco: mezza larghezza in alto, rientro in basso
+  const shT = 26, shTop = 92, shBase = 165;      // scudo: cima, mezza larghezza in cima e alla base
+  const vTip = 372, vBase = 215;                 // punta sotto
+  const gem = [cx - 78, 44, cx + 78, 44, cx + 78, 196, cx, 248, cx - 78, 196]; // gemma blu col logo
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
+    <defs>
+      <pattern id="sb-st" patternUnits="userSpaceOnUse" width="70" height="70" patternTransform="rotate(-35)"><rect width="26" height="70" fill="#ffffff" opacity="0.06"/></pattern>
+      <filter id="sb-sh" x="-10%" y="-20%" width="120%" height="140%"><feDropShadow dx="0" dy="6" stdDeviation="8" flood-color="#000" flood-opacity="0.28"/></filter>
+    </defs>
+    <polygon points="150,${nT} ${cx - wx + 40},${nT} ${cx - wx + 40 + ws},${nB} 150,${nB}" fill="${colL}"/>
+    <polygon points="${W - 150},${nT} ${cx + wx - 40},${nT} ${cx + wx - 40 - ws},${nB} ${W - 150},${nB}" fill="${colR}"/>
+    <polygon points="150,${nT} ${cx - wx + 40},${nT} ${cx - wx + 40 + ws},${nB} 150,${nB}" fill="url(#sb-st)"/>
+    <polygon points="${W - 150},${nT} ${cx + wx - 40},${nT} ${cx + wx - 40 - ws},${nB} ${W - 150},${nB}" fill="url(#sb-st)"/>
+    <rect x="150" y="${nB - 8}" width="${cx - wx - 110 + ws}" height="8" fill="${ORANGE}"/>
+    <rect x="${cx + wx - ws - 40}" y="${nB - 8}" width="${cx - wx - 110 + ws}" height="8" fill="${ORANGE}"/>
+    <polygon filter="url(#sb-sh)" fill="#ffffff" points="
+      ${cx - wx},${wT} ${cx - shBase},${wT} ${cx - shTop},${shT} ${cx + shTop},${shT} ${cx + shBase},${wT} ${cx + wx},${wT}
+      ${cx + wx - ws},${wB} ${cx + vBase},${wB} ${cx},${vTip} ${cx - vBase},${wB} ${cx - wx + ws},${wB}"/>
+    <polygon points="${gem.join(" ")}" fill="${NAVY}"/>
+    <polygon points="${gem.join(" ")}" fill="url(#sb-st)"/>
+    <polyline points="${cx - 78},196 ${cx},248 ${cx + 78},196" fill="none" stroke="${ORANGE}" stroke-width="7" stroke-linejoin="miter"/>
+  </svg>`;
+  const lb = 290;
+  const logo = (t, x) => `<img class="g-logo" crossorigin="anonymous" src="${teamLogoUrl(t, 500, false)}" alt="${esc(t.abbr)}" style="left:${x - lb / 2}px;top:${cy - lb / 2}px;width:${lb}px;height:${lb}px">`;
+  const sa = g.away.score ?? 0, sh = g.home.score ?? 0, grey = "#a9afba";
+  const cA = tagOpt.loser === "yes" && sa < sh ? grey : NAVY, cH = tagOpt.loser === "yes" && sh < sa ? grey : NAVY;
+  const cap = 100, k = cap / STYLES.tagScore.ref[1], sx = 238; // punteggi centrati a ±sx dal centro
+  const score = (v, x, c) => T("tagScore", String(v), x, cy - 6 - cap / 2, "center", { color: c, scale: k, maxW: 150 });
+  const fcap = 30, fin = /OT/i.test(g.detail || "") ? "FINALE OT" : "FINALE";
+  const lw = 128, lh = lw * (576 / 678);
+  root.style.width = `${W}px`;
+  root.style.height = `${H}px`;
+  root.innerHTML = `<svg class="gfx-bg" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"></svg>
+    <div class="gfx-layer" style="width:${W}px;height:${H}px">
+      <img class="g-logo" alt="" src="data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}" style="left:0;top:0;width:${W}px;height:${H}px">
+      <img class="g-logo" alt="5DWN" src="assets/5dwn-logo-orange.png" style="left:${cx - lw / 2}px;top:${146 - lh / 2}px;width:${lw}px;height:${lh}px">
+      ${logo(away, 165)}${logo(home, W - 165)}
+      ${score(sa, cx - sx, cA)}${score(sh, cx + sx, cH)}
+      ${T("spBadge", fin, cx, 296, "center", { color: NAVY, scale: fcap / STYLES.spBadge.ref[1], maxW: 2 * vBase * 0.7 })}
+    </div>`;
+  fitPreview(stage);
+}
 function renderTagStage(stage) {
   const { W, H, root } = stage, g = tagGame();
+  if (tagOpt.style === "score") return renderTagScoreboard(stage, g);
   const [x0, y0, x1, y1] = TAG.box, i = TAG.inset, sl = TAG.slant, [m0, m1] = TAG.mid;
   const NAVY = "#13224a", ORANGE = "#f26a1b";
   const away = g.away.team, home = g.home.team;
