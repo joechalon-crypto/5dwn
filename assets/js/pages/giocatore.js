@@ -1,5 +1,5 @@
-import { renderChrome, loading, showError, staleNotice, teamLogo, teamHref, gameHref, espnImg, fmtShort, esc } from "../ui.js?v=202612081650";
-import { getAthlete, getAthleteStats, getGamelog, getTeams } from "../api.js?v=202612081650";
+import { renderChrome, loading, showError, staleNotice, teamLogo, teamHref, gameHref, espnImg, fmtShort, esc } from "../ui.js?v=202612081653";
+import { getAthlete, getAthleteStats, getGamelog, getTeams } from "../api.js?v=202612081653";
 
 renderChrome("squadre");
 

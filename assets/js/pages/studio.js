@@ -5,8 +5,8 @@
 // "NFL Calendar-selection (1).png" (riportato a 1920×1080).
 // ============================================================================
 
-import { renderChrome, loading, showError, esc, espnImg, weekLabel, weekRange, tvItalia, dayKey } from "../ui.js?v=202612081650";
-import { getScoreboard, getWeek, getStandings, getSummary, getPlayerMedia, getWebPhotos, getTeams, getSchedule, getRoster, getGamelog, getAthleteRanking, getTeamSeason, getQualified, getEventTeamStats, getSeasonPlayers, getTeamHistory, getTeamStaff, getWikiPhoto, setCurrentSeason, currentWeekIndex, getAthlete, getCareerStats, getWikiCareer, searchPlayers, searchWikiPlayers, getCareerLeaders } from "../api.js?v=202612081650";
+import { renderChrome, loading, showError, esc, espnImg, weekLabel, weekRange, tvItalia, dayKey } from "../ui.js?v=202612081653";
+import { getScoreboard, getWeek, getStandings, getSummary, getPlayerMedia, getWebPhotos, getTeams, getSchedule, getRoster, getGamelog, getAthleteRanking, getTeamSeason, getQualified, getEventTeamStats, getSeasonPlayers, getTeamHistory, getTeamStaff, getWikiPhoto, setCurrentSeason, currentWeekIndex, getAthlete, getCareerStats, getWikiCareer, searchPlayers, searchWikiPlayers, getCareerLeaders } from "../api.js?v=202612081653";
 
 renderChrome("");
 
@@ -1477,6 +1477,34 @@ for (const k of ["style", "colors", "loser"]) {
     renderAll();
   });
 }
+/** Logo squadra con contorno bianco (per staccarlo dalle fasce, es. Rams blu su blu): data URL, in cache per URL. */
+const outlineCache = new Map();
+function tagOutlineLoad(url, px = 14) {
+  if (!outlineCache.has(url)) {
+    outlineCache.set(url, new Promise((res) => {
+      const im = new Image();
+      im.crossOrigin = "anonymous";
+      im.onload = () => {
+        try {
+          const w = im.naturalWidth, h = im.naturalHeight, c = document.createElement("canvas");
+          c.width = w + 2 * px; c.height = h + 2 * px;
+          const x = c.getContext("2d");
+          for (let a = 0; a < 360; a += 10) x.drawImage(im, px + px * Math.cos(a * Math.PI / 180), px + px * Math.sin(a * Math.PI / 180));
+          x.globalCompositeOperation = "source-in"; x.fillStyle = "#ffffff"; x.fillRect(0, 0, c.width, c.height);
+          x.globalCompositeOperation = "source-over"; x.drawImage(im, px, px);
+          res({ src: c.toDataURL("image/png"), pad: px / w });
+        } catch { res(null); }
+      };
+      im.onerror = () => res(null);
+      im.src = url;
+    }));
+  }
+  return outlineCache.get(url);
+}
+const outlineReady = new Map(); // url → { src, pad } già pronti (render sincrono)
+async function ensureOutlines(teams) {
+  await Promise.all(teams.map(async (t) => { const u = teamLogoUrl(t, 500, false); if (!outlineReady.has(u)) { const r = await tagOutlineLoad(u); if (r) outlineReady.set(u, r); } }));
+}
 /**
  * Stile "Scoreboard": loghi alle estremità su fasce blu, riquadro bianco con "17 - 10" e al centro
  * uno scudo bianco che sporge sopra con il logo 5DWN (5 arancio, DWN nero), senza sfondo.
@@ -1504,7 +1532,13 @@ function renderTagScoreboard(stage, g) {
       ${cx + wx - ws},${wB} ${cx - wx + ws},${wB}"/>
   </svg>`;
   const lb = 270;
-  const logo = (t, x) => `<img class="g-logo" crossorigin="anonymous" src="${teamLogoUrl(t, 500, false)}" alt="${esc(t.abbr)}" style="left:${x - lb / 2}px;top:${cy - lb / 2}px;width:${lb}px;height:${lb}px">`;
+  // loghi col contorno bianco appena pronto (prima volta: logo normale, poi si ridisegna)
+  const missing = [away, home].filter((t) => !outlineReady.has(teamLogoUrl(t, 500, false)));
+  if (missing.length) ensureOutlines(missing).then(() => { if (tagOpt.style === "score" && tagGame() === g) renderTagStage(stage); });
+  const logo = (t, x) => {
+    const u = teamLogoUrl(t, 500, false), o = outlineReady.get(u), b = o ? lb * (1 + 2 * o.pad) : lb;
+    return `<img class="g-logo" crossorigin="anonymous" src="${o ? o.src : u}" alt="${esc(t.abbr)}" style="left:${x - b / 2}px;top:${cy - b / 2}px;width:${b}px;height:${b}px">`;
+  };
   const sa = g.away.score ?? 0, sh = g.home.score ?? 0, grey = "#a9afba";
   const cA = tagOpt.loser === "yes" && sa < sh ? grey : INK, cH = tagOpt.loser === "yes" && sh < sa ? grey : INK;
   // "17 - 10" centrato sul trattino
@@ -1570,7 +1604,9 @@ const tagWeek = () => { const e = weeks.find((x) => keyOf(x) === selectedKey); r
 const tagFile = (g) => `5dwn-tag-${g.away.team.abbr.toLowerCase()}-${g.home.team.abbr.toLowerCase()}-${tagWeek()}-${sb.season.year}.png`;
 document.getElementById("dl-tag").addEventListener("click", () => {
   const g = tagGame();
-  if (g) exportPng(stages.tag, tagFile(g));
+  if (!g) return;
+  if (tagOpt.style !== "score") return exportPng(stages.tag, tagFile(g));
+  ensureOutlines([g.away.team, g.home.team]).then(() => { renderTagStage(stages.tag); exportPng(stages.tag, tagFile(g)); });
 });
 /** ZIP di tutta la giornata: ogni partita conclusa con le impostazioni scelte (colori, punteggio di chi perde). */
 document.getElementById("dl-tag-zip").addEventListener("click", async (ev) => {
@@ -1578,6 +1614,7 @@ document.getElementById("dl-tag-zip").addEventListener("click", async (ev) => {
   const btn = ev.currentTarget, keep = selectedGame, files = [];
   btn.disabled = true;
   try {
+    if (tagOpt.style === "score") await ensureOutlines(weekGames.flatMap((g) => [g.away.team, g.home.team]));
     for (const [i, g] of weekGames.entries()) {
       status.textContent = `Preparo lo ZIP: partita ${i + 1} di ${weekGames.length}…`;
       selectedGame = g.id;
