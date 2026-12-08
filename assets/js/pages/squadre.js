@@ -1,5 +1,5 @@
-import { renderChrome, loading, showError, teamLogo, teamHref, esc } from "../ui.js?v=202612081648";
-import { getTeams, getStandings } from "../api.js?v=202612081648";
+import { renderChrome, loading, showError, teamLogo, teamHref, esc } from "../ui.js?v=202612081650";
+import { getTeams, getStandings } from "../api.js?v=202612081650";
 
 renderChrome("squadre");
 
