@@ -261,6 +261,10 @@ Terzo stile **Scoreboard** (ispirato al punteggio in sovrimpressione della Serie
 su fasce blu (o colori squadra) con filo arancio, riquadro bianco con "17 - 10" in nero e sopra, al centro, uno
 scudo bianco con il logo 5DWN senza sfondo (5 arancio, DWN nero). I loghi squadra hanno un contorno bianco
 calcolato al volo (canvas), così non si perdono sulle fasce dello stesso colore (es. Rams blu su blu).
+Quarto stile **Final score** (riferimento 49ers-Seahawks "FINAL SCORE"): card blu con nomi squadra in alto
+(città piccola, nickname grande), pannelli nel colore della squadra con filo del colore secondario, logo grande
+ritagliato e record in basso; al centro due box più alti coi punteggi bianchi condensati e sopra il riquadro
+grigio chiaro col logo 5DWN. Colori sempre quelli delle squadre (tendina Colori nascosta).
 
 **Template 14 — Ordine draft** (`?t=ordine-draft`, 16:9 e 9:16, stile Playoff picture): primo giro
 previsionale "se la stagione finisse oggi", calcolato da classifica e calendario ESPN (ESPN non pubblica

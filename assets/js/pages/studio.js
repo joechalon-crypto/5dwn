@@ -5,8 +5,8 @@
 // "NFL Calendar-selection (1).png" (riportato a 1920×1080).
 // ============================================================================
 
-import { renderChrome, loading, showError, esc, espnImg, weekLabel, weekRange, tvItalia, dayKey } from "../ui.js?v=202612081653";
-import { getScoreboard, getWeek, getStandings, getSummary, getPlayerMedia, getWebPhotos, getTeams, getSchedule, getRoster, getGamelog, getAthleteRanking, getTeamSeason, getQualified, getEventTeamStats, getSeasonPlayers, getTeamHistory, getTeamStaff, getWikiPhoto, setCurrentSeason, currentWeekIndex, getAthlete, getCareerStats, getWikiCareer, searchPlayers, searchWikiPlayers, getCareerLeaders } from "../api.js?v=202612081653";
+import { renderChrome, loading, showError, esc, espnImg, weekLabel, weekRange, tvItalia, dayKey } from "../ui.js?v=202612081656";
+import { getScoreboard, getWeek, getStandings, getSummary, getPlayerMedia, getWebPhotos, getTeams, getSchedule, getRoster, getGamelog, getAthleteRanking, getTeamSeason, getQualified, getEventTeamStats, getSeasonPlayers, getTeamHistory, getTeamStaff, getWikiPhoto, setCurrentSeason, currentWeekIndex, getAthlete, getCareerStats, getWikiCareer, searchPlayers, searchWikiPlayers, getCareerLeaders } from "../api.js?v=202612081656";
 
 renderChrome("");
 
@@ -140,6 +140,7 @@ const STYLES = {
   // Template Playoff picture
   tagTab: { cls: "gt-sp", family: "Archivo", weight: 800, stretch: "semi-condensed", natural: true, dyn: true, ref: ["H", 36, 0] },
   tagScore: { cls: "gt-sp", family: "Archivo", weight: 900, stretch: "semi-condensed", natural: true, dyn: true, ref: ["H", 180, 0] },
+  tagFinal: { cls: "gt-sp", family: "Archivo", weight: 800, stretch: "extra-condensed", natural: true, dyn: true, ref: ["H", 180, 0] },
   ppSeed: { cls: "gt-sp", family: "Archivo", weight: 900, stretch: "normal", natural: true, dyn: true, ref: ["H", 27, 0] },
   ppDiv: { cls: "gt-sp", family: "Archivo", weight: 800, stretch: "normal", natural: true, dyn: true, track: 0.16, ref: ["H", 12.5, 0] },
   ppLbl: { cls: "gt-sp", family: "Archivo", weight: 800, stretch: "normal", natural: true, dyn: true, track: 0.25, ref: ["H", 13.5, 0] },
@@ -1467,7 +1468,7 @@ async function loadTagWeek(entry) {
 }
 /** Solo loghi e risultato: colori e grigio non servono (testo sempre nero). */
 function tagSyncControls() {
-  for (const k of ["colors", "loser"]) document.getElementById(`tag-${k}`).closest(".select-field").hidden = tagOpt.style === "bare";
+  for (const k of ["colors", "loser"]) document.getElementById(`tag-${k}`).closest(".select-field").hidden = tagOpt.style === "bare" || (k === "colors" && tagOpt.style === "final");
 }
 for (const k of ["style", "colors", "loser"]) {
   document.getElementById(`tag-${k}`).addEventListener("change", (e) => {
@@ -1558,8 +1559,62 @@ function renderTagScoreboard(stage, g) {
     </div>`;
   fitPreview(stage);
 }
+/**
+ * Stile "Final score" (riferimento 49ers-Seahawks): card blu, nomi squadra in alto, pannelli col colore
+ * della squadra e logo grande ritagliato, record in basso, al centro due box più alti con i punteggi
+ * e sopra il riquadro grigio chiaro col logo 5DWN.
+ */
+function renderTagFinal(stage, g) {
+  const { W, H, root } = stage;
+  const NAVY = "#13224a", ORANGE = "#f7b263", pad = 36;
+  const P = { top: 168, bot: 370, accent: 10 }, B = { x0: 586, x1: 918, top: 118, bot: 384 }, mid = W / 2;
+  const sides = [
+    { t: g.away.team, c: g.away, x: pad, w: B.x0 - pad, align: "left", tx: pad, sc: B.x0, sw: mid - B.x0 },
+    { t: g.home.team, c: g.home, x: B.x1, w: W - pad - B.x1, align: "right", tx: W - pad, sc: mid, sw: B.x1 - mid },
+  ];
+  const colOf = (t) => ST_CELL[t.abbr] || t.color || NAVY;
+  const accOf = (t) => { const a = t.alt && t.alt.toLowerCase() !== colOf(t).toLowerCase() ? t.alt : ORANGE; return /^#?(f{3}|f{6})$/i.test(a.replace("#", "")) ? ORANGE : a; };
+  const vign = (id) => `<radialGradient id="${id}" cx="50%" cy="45%" r="75%"><stop offset="0.35" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity="0.5"/></radialGradient>`;
+  let svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><defs>${vign("fv")}</defs>
+    <rect x="1" y="1" width="${W - 2}" height="${H - 2}" rx="20" fill="${NAVY}" stroke="#2c3c6b" stroke-width="2"/>`;
+  for (const sd of sides) {
+    const col = colOf(sd.t);
+    svg += `<rect x="${sd.x}" y="${P.top}" width="${sd.w}" height="${P.bot - P.top}" fill="${col}"/>
+      <rect x="${sd.x}" y="${P.top}" width="${sd.w}" height="${P.bot - P.top}" fill="url(#fv)" opacity="0.6"/>
+      <rect x="${sd.x}" y="${P.top}" width="${sd.w}" height="${P.accent}" fill="${accOf(sd.t)}"/>
+      <rect x="${sd.sc}" y="${B.top}" width="${sd.sw}" height="${B.bot - B.top}" fill="${col}"/>
+      <rect x="${sd.sc}" y="${B.top}" width="${sd.sw}" height="${B.bot - B.top}" fill="url(#fv)"/>`;
+  }
+  const lg = { x0: 632, x1: 872, y0: 22, y1: 134 };
+  svg += `<rect x="${lg.x0}" y="${lg.y0}" width="${lg.x1 - lg.x0}" height="${lg.y1 - lg.y0}" fill="#e6e8ec"/></svg>`;
+  const sa = g.away.score ?? 0, sh = g.home.score ?? 0, dim = "rgba(255,255,255,0.45)";
+  let html = "";
+  for (const [i, sd] of sides.entries()) {
+    const t = sd.t, ph = P.bot - P.top - P.accent, lb = 330;
+    // logo grande ritagliato dal pannello, spostato verso l'esterno
+    const lx = (sd.w - lb) / 2 + (i ? 40 : -40), ly = (ph - lb) / 2 + 30;
+    html += `<div class="g-clip" style="position:absolute;overflow:hidden;left:${sd.x}px;top:${P.top + P.accent}px;width:${sd.w}px;height:${ph}px">
+      <img class="g-logo" crossorigin="anonymous" src="${teamLogoUrl(t, 500, true)}" alt="${esc(t.abbr)}" style="left:${lx}px;top:${ly}px;width:${lb}px;height:${lb}px"></div>`;
+    html += T("spBadge", (t.location || "").toUpperCase(), sd.tx, 34, sd.align, { color: "#ffffff", scale: 26 / STYLES.spBadge.ref[1], maxW: 560 });
+    html += T("spVal", (t.nickname || t.short || "").toUpperCase(), sd.tx, 74, sd.align, { color: "#ffffff", scale: 60 / STYLES.spVal.ref[1], maxW: 560 });
+    if (sd.c.record) html += T("spBadge", sd.c.record, sd.align === "left" ? sd.x + 22 : sd.x + sd.w - 22, P.bot - 22 - 26, sd.align, { color: "#ffffff", scale: 26 / STYLES.spBadge.ref[1] });
+    const v = i ? sh : sa, lose = tagOpt.loser === "yes" && v < (i ? sa : sh), cap = 190;
+    html += T("tagFinal", String(v), sd.sc + sd.sw / 2, (B.top + B.bot) / 2 + 8 - cap / 2, "center", { color: lose ? dim : "#ffffff", scale: cap / STYLES.tagFinal.ref[1], maxW: sd.sw - 26 });
+  }
+  const lw = lg.x1 - lg.x0 - 44, lh = lw * (293 / 1220);
+  root.style.width = `${W}px`;
+  root.style.height = `${H}px`;
+  root.innerHTML = `<svg class="gfx-bg" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"></svg>
+    <div class="gfx-layer" style="width:${W}px;height:${H}px">
+      <img class="g-logo" alt="" src="data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}" style="left:0;top:0;width:${W}px;height:${H}px">
+      ${html}
+      <img class="g-logo" alt="5DWN" src="${BRAND_LOGO}" style="left:${(lg.x0 + lg.x1) / 2 - lw / 2}px;top:${(lg.y0 + lg.y1) / 2 - lh / 2}px;width:${lw}px;height:${lh}px">
+    </div>`;
+  fitPreview(stage);
+}
 function renderTagStage(stage) {
   const { W, H, root } = stage, g = tagGame();
+  if (tagOpt.style === "final") return renderTagFinal(stage, g);
   if (tagOpt.style === "score") return renderTagScoreboard(stage, g);
   const [x0, y0, x1, y1] = TAG.box, i = TAG.inset, sl = TAG.slant, [m0, m1] = TAG.mid;
   const NAVY = "#13224a", ORANGE = "#f26a1b";
