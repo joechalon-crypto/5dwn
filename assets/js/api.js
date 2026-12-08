@@ -184,6 +184,9 @@ function normStandingEntry(e) {
 
 const DIV_ORDER = ["North", "South", "East", "West"];
 
+const pctNum = (r) => { const g = r.w + r.l + r.t; return g ? (r.w + r.t / 2) / g : 0; };
+const byDivRank = (a, b) => (a.seed ?? 99) - (b.seed ?? 99) || pctNum(b) - pctNum(a) || b.w - a.w;
+
 async function loadStandings() {
   const [conf, div] = await Promise.all([fetchJSON(STANDINGS), fetchJSON(`${STANDINGS}?level=3`)]);
 
@@ -202,7 +205,9 @@ async function loadStandings() {
         conf: c.abbreviation,
         name: d.name,
         short: d.name.replace(`${c.abbreviation} `, ""),
-        teams: (d.standings?.entries || []).map(normStandingEntry),
+        // ESPN non garantisce l'ordine delle squadre nella division (a volte l'ultima arriva prima):
+        // si ordina per seed di conference (tiebreaker NFL già applicati), poi percentuale e vittorie
+        teams: (d.standings?.entries || []).map(normStandingEntry).sort(byDivRank),
       });
     }
   }
@@ -223,7 +228,7 @@ async function loadStandings() {
   };
 }
 
-export const getStandings = (opts) => cached("standings", TTL.standings, loadStandings, opts);
+export const getStandings = (opts) => cached("standings:v2", TTL.standings, loadStandings, opts);
 
 // ---------------------------------------------------------------------------
 
