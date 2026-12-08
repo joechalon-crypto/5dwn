@@ -5,8 +5,8 @@
 // "NFL Calendar-selection (1).png" (riportato a 1920×1080).
 // ============================================================================
 
-import { renderChrome, loading, showError, esc, espnImg, weekLabel, weekRange, tvItalia, dayKey } from "../ui.js?v=202612081656";
-import { getScoreboard, getWeek, getStandings, getSummary, getPlayerMedia, getWebPhotos, getTeams, getSchedule, getRoster, getGamelog, getAthleteRanking, getTeamSeason, getQualified, getEventTeamStats, getSeasonPlayers, getTeamHistory, getTeamStaff, getWikiPhoto, setCurrentSeason, currentWeekIndex, getAthlete, getCareerStats, getWikiCareer, searchPlayers, searchWikiPlayers, getCareerLeaders } from "../api.js?v=202612081656";
+import { renderChrome, loading, showError, esc, espnImg, weekLabel, weekRange, tvItalia, dayKey } from "../ui.js?v=202612081701";
+import { getScoreboard, getWeek, getStandings, getSummary, getPlayerMedia, getWebPhotos, getTeams, getSchedule, getRoster, getGamelog, getAthleteRanking, getTeamSeason, getQualified, getEventTeamStats, getSeasonPlayers, getTeamHistory, getTeamStaff, getWikiPhoto, setCurrentSeason, currentWeekIndex, getAthlete, getCareerStats, getWikiCareer, searchPlayers, searchWikiPlayers, getCareerLeaders } from "../api.js?v=202612081701";
 
 renderChrome("");
 
@@ -141,6 +141,7 @@ const STYLES = {
   tagTab: { cls: "gt-sp", family: "Archivo", weight: 800, stretch: "semi-condensed", natural: true, dyn: true, ref: ["H", 36, 0] },
   tagScore: { cls: "gt-sp", family: "Archivo", weight: 900, stretch: "semi-condensed", natural: true, dyn: true, ref: ["H", 180, 0] },
   tagFinal: { cls: "gt-sp", family: "Archivo", weight: 800, stretch: "extra-condensed", natural: true, dyn: true, ref: ["H", 180, 0] },
+  tfName: { cls: "gt-sp", family: "Archivo", weight: 800, stretch: "semi-condensed", natural: true, dyn: true, ref: ["H", 40, 0] },
   ppSeed: { cls: "gt-sp", family: "Archivo", weight: 900, stretch: "normal", natural: true, dyn: true, ref: ["H", 27, 0] },
   ppDiv: { cls: "gt-sp", family: "Archivo", weight: 800, stretch: "normal", natural: true, dyn: true, track: 0.16, ref: ["H", 12.5, 0] },
   ppLbl: { cls: "gt-sp", family: "Archivo", weight: 800, stretch: "normal", natural: true, dyn: true, track: 0.25, ref: ["H", 13.5, 0] },
@@ -1560,59 +1561,76 @@ function renderTagScoreboard(stage, g) {
   fitPreview(stage);
 }
 /**
- * Stile "Final score" (riferimento 49ers-Seahawks): card blu, nomi squadra in alto, pannelli col colore
- * della squadra e logo grande ritagliato, record in basso, al centro due box più alti con i punteggi
- * e sopra il riquadro grigio chiaro col logo 5DWN.
+ * Stile "Final score": copia del riferimento 49ers-Seahawks. Proporzioni proprie (1980×840, il doppio del
+ * riferimento), sfondo trasparente. Misure in unità del riferimento (x2): box grigio "FINAL SCORE" in alto al
+ * centro, nomi (città piccola, nickname grande) in alto ai lati, pannelli col colore della squadra con filo
+ * del colore secondario e logo grande ritagliato, record in basso, due box punteggio più alti al centro.
  */
+const TF_SIZE = { W: 1980, H: 670 }, TF_OY = 95; // in alto si taglia lo spazio di nomi e box grigio (tolti)
 function renderTagFinal(stage, g) {
-  const { W, H, root } = stage;
-  const NAVY = "#13224a", ORANGE = "#f7b263", pad = 36;
-  const P = { top: 168, bot: 370, accent: 10 }, B = { x0: 586, x1: 918, top: 118, bot: 384 }, mid = W / 2;
-  const sides = [
-    { t: g.away.team, c: g.away, x: pad, w: B.x0 - pad, align: "left", tx: pad, sc: B.x0, sw: mid - B.x0 },
-    { t: g.home.team, c: g.home, x: B.x1, w: W - pad - B.x1, align: "right", tx: W - pad, sc: mid, sw: B.x1 - mid },
-  ];
+  const { W, H, root } = stage, S = 2;
+  const NAVY = "#13224a";
   const colOf = (t) => ST_CELL[t.abbr] || t.color || NAVY;
-  const accOf = (t) => { const a = t.alt && t.alt.toLowerCase() !== colOf(t).toLowerCase() ? t.alt : ORANGE; return /^#?(f{3}|f{6})$/i.test(a.replace("#", "")) ? ORANGE : a; };
-  const vign = (id) => `<radialGradient id="${id}" cx="50%" cy="45%" r="75%"><stop offset="0.35" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity="0.5"/></radialGradient>`;
-  let svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><defs>${vign("fv")}</defs>
-    <rect x="1" y="1" width="${W - 2}" height="${H - 2}" rx="20" fill="${NAVY}" stroke="#2c3c6b" stroke-width="2"/>`;
-  for (const sd of sides) {
-    const col = colOf(sd.t);
-    svg += `<rect x="${sd.x}" y="${P.top}" width="${sd.w}" height="${P.bot - P.top}" fill="${col}"/>
-      <rect x="${sd.x}" y="${P.top}" width="${sd.w}" height="${P.bot - P.top}" fill="url(#fv)" opacity="0.6"/>
-      <rect x="${sd.x}" y="${P.top}" width="${sd.w}" height="${P.accent}" fill="${accOf(sd.t)}"/>
-      <rect x="${sd.sc}" y="${B.top}" width="${sd.sw}" height="${B.bot - B.top}" fill="${col}"/>
-      <rect x="${sd.sc}" y="${B.top}" width="${sd.sw}" height="${B.bot - B.top}" fill="url(#fv)"/>`;
-  }
-  const lg = { x0: 632, x1: 872, y0: 22, y1: 134 };
-  svg += `<rect x="${lg.x0}" y="${lg.y0}" width="${lg.x1 - lg.x0}" height="${lg.y1 - lg.y0}" fill="#e6e8ec"/></svg>`;
-  const sa = g.away.score ?? 0, sh = g.home.score ?? 0, dim = "rgba(255,255,255,0.45)";
-  let html = "";
-  for (const [i, sd] of sides.entries()) {
-    const t = sd.t, ph = P.bot - P.top - P.accent, lb = 330;
-    // logo grande ritagliato dal pannello, spostato verso l'esterno
-    const lx = (sd.w - lb) / 2 + (i ? 40 : -40), ly = (ph - lb) / 2 + 30;
-    html += `<div class="g-clip" style="position:absolute;overflow:hidden;left:${sd.x}px;top:${P.top + P.accent}px;width:${sd.w}px;height:${ph}px">
-      <img class="g-logo" crossorigin="anonymous" src="${teamLogoUrl(t, 500, true)}" alt="${esc(t.abbr)}" style="left:${lx}px;top:${ly}px;width:${lb}px;height:${lb}px"></div>`;
-    html += T("spBadge", (t.location || "").toUpperCase(), sd.tx, 34, sd.align, { color: "#ffffff", scale: 26 / STYLES.spBadge.ref[1], maxW: 560 });
-    html += T("spVal", (t.nickname || t.short || "").toUpperCase(), sd.tx, 74, sd.align, { color: "#ffffff", scale: 60 / STYLES.spVal.ref[1], maxW: 560 });
-    if (sd.c.record) html += T("spBadge", sd.c.record, sd.align === "left" ? sd.x + 22 : sd.x + sd.w - 22, P.bot - 22 - 26, sd.align, { color: "#ffffff", scale: 26 / STYLES.spBadge.ref[1] });
-    const v = i ? sh : sa, lose = tagOpt.loser === "yes" && v < (i ? sa : sh), cap = 190;
-    html += T("tagFinal", String(v), sd.sc + sd.sw / 2, (B.top + B.bot) / 2 + 8 - cap / 2, "center", { color: lose ? dim : "#ffffff", scale: cap / STYLES.tagFinal.ref[1], maxW: sd.sw - 26 });
-  }
-  const lw = lg.x1 - lg.x0 - 44, lh = lw * (293 / 1220);
+  const accOf = (t) => (t.alt && t.alt.toLowerCase() !== colOf(t).toLowerCase() && !/^#?f{6}$/i.test(t.alt) ? t.alt : "#ffffff");
+  // riferimento: pannelli y 128-390, box punteggi y 107-418, box grigio y 0-142 (x in unità, poi x2)
+  const PT = 128, PB = 390, BT = 107, BB = 418, ACC = 7;
+  const sides = [
+    { t: g.away.team, c: g.away, px: 0, pw: 275, bx: 270, bw: 230, align: "left", tx: 10 },
+    { t: g.home.team, c: g.home, px: 728, pw: 262, bx: 500, bw: 228, align: "right", tx: 985 },
+  ];
+  const u = (v) => v * S, uy = (v) => (v - TF_OY) * S;
+  let svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><defs>
+    <linearGradient id="fs-h0" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#000" stop-opacity="0.18"/><stop offset="0.25" stop-color="#000" stop-opacity="0"/><stop offset="0.7" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity="0.45"/></linearGradient>
+    <linearGradient id="fs-h1" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#000" stop-opacity="0.3"/><stop offset="0.3" stop-color="#000" stop-opacity="0"/><stop offset="0.75" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity="0.25"/></linearGradient>
+    <linearGradient id="fs-v" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity="0.15"/><stop offset="0.3" stop-color="#000" stop-opacity="0"/><stop offset="0.7" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity="0.4"/></linearGradient>
+    <filter id="fs-sh" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="0" stdDeviation="${u(10)}" flood-color="#000" flood-opacity="0.55"/></filter>
+  </defs>`;
+  for (const sd of sides) svg += `<rect x="${u(sd.px)}" y="${uy(PT)}" width="${u(sd.pw)}" height="${u(PB - PT)}" fill="${colOf(sd.t)}"/>
+    <rect x="${u(sd.px)}" y="${uy(PT)}" width="${u(sd.pw)}" height="${u(ACC)}" fill="${accOf(sd.t)}"/>`;
   root.style.width = `${W}px`;
   root.style.height = `${H}px`;
+  // loghi grandi nei pannelli, ritagliati dal pannello (sotto ai box punteggio)
+  let html = "";
+  for (const [i, sd] of sides.entries()) {
+    const lb = u(340), cx = u(sd.px + sd.pw / 2 + (i ? -10 : 30)), cy = uy(265);
+    html += `<div class="g-clip" style="position:absolute;overflow:hidden;left:${u(sd.px)}px;top:${uy(PT + ACC)}px;width:${u(sd.pw)}px;height:${u(PB - PT - ACC)}px">
+      <img class="g-logo" crossorigin="anonymous" src="${teamLogoUrl(sd.t, 500, true)}" alt="${esc(sd.t.abbr)}" style="left:${cx - u(sd.px) - lb / 2}px;top:${cy - uy(PT + ACC) - lb / 2}px;width:${lb}px;height:${lb}px"></div>`;
+  }
+  // box punteggio (sopra pannelli e loghi) e box grigio
+  let svg2 = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><defs>
+    <linearGradient id="fs-h0" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#000" stop-opacity="0.18"/><stop offset="0.25" stop-color="#000" stop-opacity="0"/><stop offset="0.7" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity="0.45"/></linearGradient>
+    <linearGradient id="fs-h1" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#000" stop-opacity="0.3"/><stop offset="0.3" stop-color="#000" stop-opacity="0"/><stop offset="0.75" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity="0.25"/></linearGradient>
+    <linearGradient id="fs-v" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity="0.15"/><stop offset="0.3" stop-color="#000" stop-opacity="0"/><stop offset="0.7" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity="0.4"/></linearGradient>
+    <filter id="fs-sh" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="0" stdDeviation="${u(8)}" flood-color="#000" flood-opacity="0.5"/></filter>
+  </defs>`;
+  for (const [i, sd] of sides.entries()) {
+    const x = u(sd.bx), y = uy(BT + (i ? 3 : 0)), w = u(sd.bw), h = u(BB - BT - (i ? 3 : 0));
+    svg2 += `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${colOf(sd.t)}" filter="url(#fs-sh)"/>
+      <rect x="${x}" y="${y}" width="${w}" height="${h}" fill="url(#fs-h${i})"/>
+      <rect x="${x}" y="${y}" width="${w}" height="${h}" fill="url(#fs-v)"/>`;
+  }
+  svg2 += `</svg>`;
+  svg += `</svg>`;
+  html += `<img class="g-logo" alt="" src="data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg2)}" style="left:0;top:0;width:${W}px;height:${H}px">`;
+  // testi
+  for (const [i, sd] of sides.entries()) {
+    if (sd.c.record) html += T("tfName", sd.c.record, u(i ? 982 : 12), uy(350), sd.align, { color: "#ffffff", scale: u(28) / STYLES.tfName.ref[1] });
+    const v = i ? (g.home.score ?? 0) : (g.away.score ?? 0), o = i ? (g.away.score ?? 0) : (g.home.score ?? 0);
+    const lose = tagOpt.loser === "yes" && v < o;
+    html += T("tagFinal", String(v), u(sd.bx + sd.bw / 2 - (i ? 8 : 5)), uy(186), "center", { color: lose ? "rgba(255,255,255,0.45)" : "#ffffff", scale: u(180) / STYLES.tagFinal.ref[1], maxW: u(sd.bw - 30) });
+  }
   root.innerHTML = `<svg class="gfx-bg" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"></svg>
     <div class="gfx-layer" style="width:${W}px;height:${H}px">
       <img class="g-logo" alt="" src="data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}" style="left:0;top:0;width:${W}px;height:${H}px">
       ${html}
-      <img class="g-logo" alt="5DWN" src="${BRAND_LOGO}" style="left:${(lg.x0 + lg.x1) / 2 - lw / 2}px;top:${(lg.y0 + lg.y1) / 2 - lh / 2}px;width:${lw}px;height:${lh}px">
     </div>`;
   fitPreview(stage);
 }
 function renderTagStage(stage) {
+  // Final score ha proporzioni proprie (come il riferimento), gli altri stili 1504×396
+  const size = tagOpt.style === "final" ? TF_SIZE : { W: 1504, H: 396 };
+  stage.W = size.W; stage.H = size.H;
+  const lbl = document.querySelector(".tpl-tag h2"); if (lbl) lbl.textContent = `${size.W} × ${size.H}`;
   const { W, H, root } = stage, g = tagGame();
   if (tagOpt.style === "final") return renderTagFinal(stage, g);
   if (tagOpt.style === "score") return renderTagScoreboard(stage, g);
