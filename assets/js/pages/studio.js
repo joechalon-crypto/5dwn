@@ -5,8 +5,8 @@
 // "NFL Calendar-selection (1).png" (riportato a 1920×1080).
 // ============================================================================
 
-import { renderChrome, loading, showError, esc, espnImg, weekLabel, weekRange, tvItalia, dayKey } from "../ui.js?v=202612081636";
-import { getScoreboard, getWeek, getStandings, getSummary, getPlayerMedia, getWebPhotos, getTeams, getSchedule, getRoster, getGamelog, getAthleteRanking, getTeamSeason, getQualified, getEventTeamStats, getSeasonPlayers, getTeamHistory, getTeamStaff, getWikiPhoto, setCurrentSeason, currentWeekIndex, getAthlete, getCareerStats, getWikiCareer, searchPlayers, searchWikiPlayers, getCareerLeaders } from "../api.js?v=202612081636";
+import { renderChrome, loading, showError, esc, espnImg, weekLabel, weekRange, tvItalia, dayKey } from "../ui.js?v=202612081648";
+import { getScoreboard, getWeek, getStandings, getSummary, getPlayerMedia, getWebPhotos, getTeams, getSchedule, getRoster, getGamelog, getAthleteRanking, getTeamSeason, getQualified, getEventTeamStats, getSeasonPlayers, getTeamHistory, getTeamStaff, getWikiPhoto, setCurrentSeason, currentWeekIndex, getAthlete, getCareerStats, getWikiCareer, searchPlayers, searchWikiPlayers, getCareerLeaders } from "../api.js?v=202612081648";
 
 renderChrome("");
 
@@ -1487,10 +1487,10 @@ function renderTagScoreboard(stage, g) {
   const away = g.away.team, home = g.home.team, team = tagOpt.colors === "teams";
   const colL = team ? ST_CELL[away.abbr] || away.color || NAVY : NAVY, colR = team ? ST_CELL[home.abbr] || home.color || NAVY : NAVY;
   const nT = cy - 62, nB = cy + 62;              // fasce blu
-  const wT = cy - 88, wB = cy + 88, wx = 345, ws = 26; // riquadro bianco: mezza larghezza in alto, rientro in basso
-  const shT = 26, shTop = 92, shBase = 165;      // scudo: cima, mezza larghezza in cima e alla base
-  const vTip = 372, vBase = 215;                 // punta sotto
-  const gem = [cx - 78, 44, cx + 78, 44, cx + 78, 196, cx, 248, cx - 78, 196]; // gemma blu col logo
+  const wT = cy - 88, wB = cy + 88, wx = 380, ws = 26; // riquadro bianco: mezza larghezza in alto, rientro in basso
+  const shT = 26, shTop = 152, shBase = 218;      // scudo: cima, mezza larghezza in cima e alla base
+  const vTip = 372, vBase = 240;                 // punta sotto
+  const gH = 136, gT = 52, gw = 134, gem = [cx - gw, gT, cx + gw, gT, cx + gw, gT + gH, cx, gT + gH + 34, cx - gw, gT + gH]; // placca blu col logo del sito
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
     <defs>
       <pattern id="sb-st" patternUnits="userSpaceOnUse" width="70" height="70" patternTransform="rotate(-35)"><rect width="26" height="70" fill="#ffffff" opacity="0.06"/></pattern>
@@ -1507,23 +1507,23 @@ function renderTagScoreboard(stage, g) {
       ${cx + wx - ws},${wB} ${cx + vBase},${wB} ${cx},${vTip} ${cx - vBase},${wB} ${cx - wx + ws},${wB}"/>
     <polygon points="${gem.join(" ")}" fill="${NAVY}"/>
     <polygon points="${gem.join(" ")}" fill="url(#sb-st)"/>
-    <polyline points="${cx - 78},196 ${cx},248 ${cx + 78},196" fill="none" stroke="${ORANGE}" stroke-width="7" stroke-linejoin="miter"/>
+    <polyline points="${cx - gw},${gT + gH} ${cx},${gT + gH + 34} ${cx + gw},${gT + gH}" fill="none" stroke="${ORANGE}" stroke-width="7" stroke-linejoin="miter"/>
   </svg>`;
-  const lb = 290;
+  const lb = 270;
   const logo = (t, x) => `<img class="g-logo" crossorigin="anonymous" src="${teamLogoUrl(t, 500, false)}" alt="${esc(t.abbr)}" style="left:${x - lb / 2}px;top:${cy - lb / 2}px;width:${lb}px;height:${lb}px">`;
   const sa = g.away.score ?? 0, sh = g.home.score ?? 0, grey = "#a9afba";
   const cA = tagOpt.loser === "yes" && sa < sh ? grey : NAVY, cH = tagOpt.loser === "yes" && sh < sa ? grey : NAVY;
-  const cap = 100, k = cap / STYLES.tagScore.ref[1], sx = 238; // punteggi centrati a ±sx dal centro
-  const score = (v, x, c) => T("tagScore", String(v), x, cy - 6 - cap / 2, "center", { color: c, scale: k, maxW: 150 });
+  const cap = 100, k = cap / STYLES.tagScore.ref[1], sx = 266; // punteggi centrati a ±sx dal centro
+  const score = (v, x, c) => T("tagScore", String(v), x, cy - 6 - cap / 2, "center", { color: c, scale: k, maxW: 140 });
   const fcap = 30, fin = /OT/i.test(g.detail || "") ? "FINALE OT" : "FINALE";
-  const lw = 128, lh = lw * (576 / 678);
+  const lw = 2 * gw - 44, lh = lw * (293 / 1220);
   root.style.width = `${W}px`;
   root.style.height = `${H}px`;
   root.innerHTML = `<svg class="gfx-bg" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"></svg>
     <div class="gfx-layer" style="width:${W}px;height:${H}px">
       <img class="g-logo" alt="" src="data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}" style="left:0;top:0;width:${W}px;height:${H}px">
-      <img class="g-logo" alt="5DWN" src="assets/5dwn-logo-orange.png" style="left:${cx - lw / 2}px;top:${146 - lh / 2}px;width:${lw}px;height:${lh}px">
-      ${logo(away, 165)}${logo(home, W - 165)}
+      <img class="g-logo" alt="5DWN" src="assets/img/logo-5dwn.png" style="left:${cx - lw / 2}px;top:${gT + gH / 2 + 6 - lh / 2}px;width:${lw}px;height:${lh}px">
+      ${logo(away, 145)}${logo(home, W - 145)}
       ${score(sa, cx - sx, cA)}${score(sh, cx + sx, cH)}
       ${T("spBadge", fin, cx, 296, "center", { color: NAVY, scale: fcap / STYLES.spBadge.ref[1], maxW: 2 * vBase * 0.7 })}
     </div>`;
