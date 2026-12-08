@@ -5,8 +5,8 @@
 // "NFL Calendar-selection (1).png" (riportato a 1920×1080).
 // ============================================================================
 
-import { renderChrome, loading, showError, esc, espnImg, weekLabel, weekRange, tvItalia, dayKey } from "../ui.js?v=202612081701";
-import { getScoreboard, getWeek, getStandings, getSummary, getPlayerMedia, getWebPhotos, getTeams, getSchedule, getRoster, getGamelog, getAthleteRanking, getTeamSeason, getQualified, getEventTeamStats, getSeasonPlayers, getTeamHistory, getTeamStaff, getWikiPhoto, setCurrentSeason, currentWeekIndex, getAthlete, getCareerStats, getWikiCareer, searchPlayers, searchWikiPlayers, getCareerLeaders } from "../api.js?v=202612081701";
+import { renderChrome, loading, showError, esc, espnImg, weekLabel, weekRange, tvItalia, dayKey } from "../ui.js?v=202612081704";
+import { getScoreboard, getWeek, getStandings, getSummary, getPlayerMedia, getWebPhotos, getTeams, getSchedule, getRoster, getGamelog, getAthleteRanking, getTeamSeason, getQualified, getEventTeamStats, getSeasonPlayers, getTeamHistory, getTeamStaff, getWikiPhoto, setCurrentSeason, currentWeekIndex, getAthlete, getCareerStats, getWikiCareer, searchPlayers, searchWikiPlayers, getCareerLeaders } from "../api.js?v=202612081704";
 
 renderChrome("");
 
@@ -1579,12 +1579,7 @@ function renderTagFinal(stage, g) {
     { t: g.home.team, c: g.home, px: 728, pw: 262, bx: 500, bw: 228, align: "right", tx: 985 },
   ];
   const u = (v) => v * S, uy = (v) => (v - TF_OY) * S;
-  let svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><defs>
-    <linearGradient id="fs-h0" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#000" stop-opacity="0.18"/><stop offset="0.25" stop-color="#000" stop-opacity="0"/><stop offset="0.7" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity="0.45"/></linearGradient>
-    <linearGradient id="fs-h1" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#000" stop-opacity="0.3"/><stop offset="0.3" stop-color="#000" stop-opacity="0"/><stop offset="0.75" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity="0.25"/></linearGradient>
-    <linearGradient id="fs-v" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity="0.15"/><stop offset="0.3" stop-color="#000" stop-opacity="0"/><stop offset="0.7" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity="0.4"/></linearGradient>
-    <filter id="fs-sh" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="0" stdDeviation="${u(10)}" flood-color="#000" flood-opacity="0.55"/></filter>
-  </defs>`;
+  let svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">`;
   for (const sd of sides) svg += `<rect x="${u(sd.px)}" y="${uy(PT)}" width="${u(sd.pw)}" height="${u(PB - PT)}" fill="${colOf(sd.t)}"/>
     <rect x="${u(sd.px)}" y="${uy(PT)}" width="${u(sd.pw)}" height="${u(ACC)}" fill="${accOf(sd.t)}"/>`;
   root.style.width = `${W}px`;
@@ -1592,32 +1587,28 @@ function renderTagFinal(stage, g) {
   // loghi grandi nei pannelli, ritagliati dal pannello (sotto ai box punteggio)
   let html = "";
   for (const [i, sd] of sides.entries()) {
-    const lb = u(340), cx = u(sd.px + sd.pw / 2 + (i ? -10 : 30)), cy = uy(265);
+    const lb = u(500), cx = u(sd.px + sd.pw / 2 + (i ? 15 : 25)), cy = uy(272); // zoomato e tagliato dal pannello come nel riferimento
     html += `<div class="g-clip" style="position:absolute;overflow:hidden;left:${u(sd.px)}px;top:${uy(PT + ACC)}px;width:${u(sd.pw)}px;height:${u(PB - PT - ACC)}px">
       <img class="g-logo" crossorigin="anonymous" src="${teamLogoUrl(sd.t, 500, true)}" alt="${esc(sd.t.abbr)}" style="left:${cx - u(sd.px) - lb / 2}px;top:${cy - uy(PT + ACC) - lb / 2}px;width:${lb}px;height:${lb}px"></div>`;
   }
-  // box punteggio (sopra pannelli e loghi) e box grigio
-  let svg2 = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><defs>
-    <linearGradient id="fs-h0" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#000" stop-opacity="0.18"/><stop offset="0.25" stop-color="#000" stop-opacity="0"/><stop offset="0.7" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity="0.45"/></linearGradient>
-    <linearGradient id="fs-h1" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#000" stop-opacity="0.3"/><stop offset="0.3" stop-color="#000" stop-opacity="0"/><stop offset="0.75" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity="0.25"/></linearGradient>
-    <linearGradient id="fs-v" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity="0.15"/><stop offset="0.3" stop-color="#000" stop-opacity="0"/><stop offset="0.7" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity="0.4"/></linearGradient>
-    <filter id="fs-sh" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="0" stdDeviation="${u(8)}" flood-color="#000" flood-opacity="0.5"/></filter>
-  </defs>`;
+  // box punteggio a colore pieno, sopra pannelli e loghi
+  let svg2 = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">`;
   for (const [i, sd] of sides.entries()) {
     const x = u(sd.bx), y = uy(BT + (i ? 3 : 0)), w = u(sd.bw), h = u(BB - BT - (i ? 3 : 0));
-    svg2 += `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${colOf(sd.t)}" filter="url(#fs-sh)"/>
-      <rect x="${x}" y="${y}" width="${w}" height="${h}" fill="url(#fs-h${i})"/>
-      <rect x="${x}" y="${y}" width="${w}" height="${h}" fill="url(#fs-v)"/>`;
+    svg2 += `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${colOf(sd.t)}"/>`;
   }
   svg2 += `</svg>`;
   svg += `</svg>`;
   html += `<img class="g-logo" alt="" src="data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg2)}" style="left:0;top:0;width:${W}px;height:${H}px">`;
   // testi
   for (const [i, sd] of sides.entries()) {
-    if (sd.c.record) html += T("tfName", sd.c.record, u(i ? 982 : 12), uy(350), sd.align, { color: "#ffffff", scale: u(28) / STYLES.tfName.ref[1] });
+    if (sd.c.record) html += T("tfName", sd.c.record, u(i ? 982 : 12), uy(350), sd.align, { color: "#ffffff", scale: u(28) / STYLES.tfName.ref[1] })
+      .replace('style="', `style="text-shadow:rgba(0,0,0,0.85) 0px ${u(2)}px ${u(10)}px;`); // leggibile anche su loghi chiari
     const v = i ? (g.home.score ?? 0) : (g.away.score ?? 0), o = i ? (g.away.score ?? 0) : (g.home.score ?? 0);
     const lose = tagOpt.loser === "yes" && v < o;
-    html += T("tagFinal", String(v), u(sd.bx + sd.bw / 2 - (i ? 8 : 5)), uy(186), "center", { color: lose ? "rgba(255,255,255,0.45)" : "#ffffff", scale: u(180) / STYLES.tagFinal.ref[1], maxW: u(sd.bw - 30) });
+    // ombra come nel riferimento: alone scuro e morbido intorno alle cifre (i box restano a colore pieno)
+    html += T("tagFinal", String(v), u(sd.bx + sd.bw / 2 - (i ? 8 : 5)), uy(186), "center", { color: lose ? "rgba(255,255,255,0.45)" : "#ffffff", scale: u(180) / STYLES.tagFinal.ref[1], maxW: u(sd.bw - 30) })
+      .replace('style="', `style="text-shadow:rgba(0,0,0,0.8) ${u(-2)}px ${u(6)}px ${u(28)}px;`);
   }
   root.innerHTML = `<svg class="gfx-bg" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"></svg>
     <div class="gfx-layer" style="width:${W}px;height:${H}px">

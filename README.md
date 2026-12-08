@@ -263,8 +263,9 @@ scudo bianco con il logo 5DWN senza sfondo (5 arancio, DWN nero). I loghi squadr
 calcolato al volo (canvas), così non si perdono sulle fasce dello stesso colore (es. Rams blu su blu).
 Quarto stile **Final score** (copia del riferimento 49ers-Seahawks "FINAL SCORE", senza nomi squadra e senza
 box grigio): PNG 1980×670 trasparente (proporzioni del riferimento, x2). Pannelli col colore della squadra con filo
-del colore secondario, logo grande ritagliato dal pannello, record in basso; al centro due box più alti con ombra
-e sfumatura scura ai bordi e i punteggi bianchi molto condensati. Colori sempre quelli delle squadre.
+del colore secondario, record in basso; al centro due box più alti
+a colore pieno e i punteggi bianchi molto condensati con alone scuro morbido (come nel riferimento); loghi
+molto zoomati e tagliati dal pannello; record con ombra per restare leggibile sui loghi chiari. Colori sempre quelli delle squadre.
 
 **Template 14 — Ordine draft** (`?t=ordine-draft`, 16:9 e 9:16, stile Playoff picture): primo giro
 previsionale "se la stagione finisse oggi", calcolato da classifica e calendario ESPN (ESPN non pubblica
