@@ -5,8 +5,8 @@
 // "NFL Calendar-selection (1).png" (riportato a 1920×1080).
 // ============================================================================
 
-import { renderChrome, loading, showError, esc, espnImg, weekLabel, weekRange, tvItalia, dayKey } from "../ui.js?v=202612081704";
-import { getScoreboard, getWeek, getStandings, getSummary, getPlayerMedia, getWebPhotos, getTeams, getSchedule, getRoster, getGamelog, getAthleteRanking, getTeamSeason, getQualified, getEventTeamStats, getSeasonPlayers, getTeamHistory, getTeamStaff, getWikiPhoto, setCurrentSeason, currentWeekIndex, getAthlete, getCareerStats, getWikiCareer, searchPlayers, searchWikiPlayers, getCareerLeaders } from "../api.js?v=202612081704";
+import { renderChrome, loading, showError, esc, espnImg, weekLabel, weekRange, tvItalia, dayKey } from "../ui.js?v=202612151424";
+import { getScoreboard, getWeek, getStandings, getSummary, getPlayerMedia, getWebPhotos, getTeams, getSchedule, getRoster, getGamelog, getAthleteRanking, getTeamSeason, getQualified, getEventTeamStats, getSeasonPlayers, getTeamHistory, getTeamStaff, getWikiPhoto, setCurrentSeason, currentWeekIndex, getAthlete, getCareerStats, getWikiCareer, searchPlayers, searchWikiPlayers, getCareerLeaders } from "../api.js?v=202612151424";
 
 renderChrome("");
 
@@ -2643,8 +2643,9 @@ const tcEls = {
   from: [0, 1, 2, 3].map((i) => document.getElementById(`tc-from${i}`)), to: [0, 1, 2, 3].map((i) => document.getElementById(`tc-to${i}`)),
 };
 const tcPer = (i) => boxPeriod(tc.period, tc.ranges[i]);
-// loghi dello stesso colore del box squadra: si usa la variante ESPN "500-dark" (bianca)
-const TC_WHITE_LOGO = new Set(["LAR"]);
+// loghi dello stesso colore del box squadra (blu su blu, verde su verde): si usa la variante ESPN "500-dark" (chiara)
+const TC_WHITE_LOGO = new Set(["LAR", "NYG", "NYJ"]);
+const needsWhiteLogo = (t) => TC_WHITE_LOGO.has(ABBR_ALIAS[t.abbr] || t.abbr);
 const TC_QMARK = 150; // altezza del "?" che sostituisce il logo (squadra anonima)
 const tcAnon = (i) => tc.n > 1 && !!tc.anon[i]; // nel Focus (1 squadra) l'anonimo non si applica
 const tcAnonName = (i) => `SQUADRA ${"ABCD"[i]}`;
@@ -2873,7 +2874,7 @@ function tcCard(bi, x, w, stats) {
   return `<div class="g-cell" style="left:${x}px;top:${TC.panelTop}px;width:${w}px;height:${TC.hdrTop - TC.panelTop}px;background:${col}"></div>
     ${anon
       ? T("cmpLast", "?", x + lg.cx, lg.cy - TC_QMARK / 2, "center", { color: "#ffffff", scale: TC_QMARK / STYLES.cmpLast.ref[1] })
-      : `<img class="g-logo" crossorigin="anonymous" src="${teamLogoUrl(t, 400, TC_WHITE_LOGO.has(ABBR_ALIAS[t.abbr] || t.abbr))}" alt="" style="left:${x + lg.cx - lg.box / 2}px;top:${lg.cy - lg.box / 2}px;width:${lg.box}px;height:${lg.box}px">`}
+      : `<img class="g-logo" crossorigin="anonymous" src="${teamLogoUrl(t, 400, needsWhiteLogo(t))}" alt="" style="left:${x + lg.cx - lg.box / 2}px;top:${lg.cy - lg.box / 2}px;width:${lg.box}px;height:${lg.box}px">`}
     ${T("tcCity", anon ? "SQUADRA" : (t.location || "").toUpperCase(), x + TX, TC.cityCap, "left", { color: ink, maxW: w - TX - 20 })}
     ${T("tcNick", anon ? "ABCD"[bi] : (t.nickname || "").toUpperCase(), x + TX, TC.nickCap, "left", { color: ink, maxW: w - TX - 20 })}
     ${rec ? `<div class="g-bar" style="left:${x + TX - 2}px;top:${TC.rec.top}px;width:${recW}px;height:${TC.rec.h}px;background:#ffffff"></div>
@@ -3083,7 +3084,7 @@ function tfSideCard(i, team) {
   }
   const mk = TF.mark, sl = TF.slogo;
   return `<div class="g-cell" style="left:${x}px;top:${TF.cardTop}px;width:${w}px;height:${TF.cardBot - TF.cardTop}px;background:${col}"></div>
-    <img class="g-logo" crossorigin="anonymous" src="${logo(500)}" alt="" style="left:${x + w / 2 - mk.box / 2}px;top:${mk.cy - mk.box / 2}px;width:${mk.box}px;height:${mk.box}px;opacity:${mk.op}">
+    <img class="g-logo" crossorigin="anonymous" src="${teamLogoUrl(team, 500, needsWhiteLogo(team))}" alt="" style="left:${x + w / 2 - mk.box / 2}px;top:${mk.cy - mk.box / 2}px;width:${mk.box}px;height:${mk.box}px;opacity:${mk.op}">
     ${photo}
     <div class="g-cell g-white" style="left:${x}px;top:${TF.cardBot}px;width:${w}px;height:${TF.stripBot - TF.cardBot}px"></div>
     <img class="g-logo" crossorigin="anonymous" src="${logo(200)}" alt="" style="left:${x + sl.cx - sl.box / 2}px;top:${sl.cy - sl.box / 2}px;width:${sl.box}px;height:${sl.box}px">
