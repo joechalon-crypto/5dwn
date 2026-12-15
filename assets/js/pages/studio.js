@@ -5,8 +5,8 @@
 // "NFL Calendar-selection (1).png" (riportato a 1920×1080).
 // ============================================================================
 
-import { renderChrome, loading, showError, esc, espnImg, weekLabel, weekRange, tvItalia, dayKey } from "../ui.js?v=202612151436";
-import { getScoreboard, getWeek, getStandings, getSummary, getPlayerMedia, getWebPhotos, getTeams, getSchedule, getRoster, getGamelog, getAthleteRanking, getTeamSeason, getQualified, getEventTeamStats, getSeasonPlayers, getTeamHistory, getTeamStaff, getWikiPhoto, setCurrentSeason, currentWeekIndex, getAthlete, getCareerStats, getWikiCareer, searchPlayers, searchWikiPlayers, getCareerLeaders } from "../api.js?v=202612151436";
+import { renderChrome, loading, showError, esc, espnImg, weekLabel, weekRange, tvItalia, dayKey } from "../ui.js?v=202612151453";
+import { getScoreboard, getWeek, getStandings, getSummary, getPlayerMedia, getWebPhotos, getTeams, getSchedule, getRoster, getGamelog, getAthleteRanking, getTeamSeason, getQualified, getEventTeamStats, getSeasonPlayers, getTeamHistory, getTeamStaff, getWikiPhoto, setCurrentSeason, currentWeekIndex, getAthlete, getCareerStats, getWikiCareer, searchPlayers, searchWikiPlayers, getCareerLeaders } from "../api.js?v=202612151453";
 
 renderChrome("");
 
@@ -109,15 +109,15 @@ const STYLES = {
   tcNick: { cls: "gt-cmp-last", family: "Archivo", weight: 700, stretch: "extra-condensed", ref: ["BILLS", 39, 107] },
   tcRec: { cls: "gt-cmp-last", family: "Archivo", weight: 700, stretch: "extra-condensed", ref: ["3-1", 15, 24] },
   tcHdr: { cls: "gt-cmp-last", family: "Archivo", weight: 700, stretch: "extra-condensed", ref: ["STATISTICA", 12, 88] },
-  tcLabel: { cls: "gt-cmp-label", family: "Archivo", weight: 500, stretch: "extra-condensed", ref: ["PUNTI A PARTITA", 21, 163] },
-  tcVal: { cls: "gt-cmp-val", family: "Archivo", weight: 700, stretch: "extra-condensed", ref: ["29.5", 28, 60] },
-  tcRank: { cls: "gt-cmp-last", family: "Archivo", weight: 700, stretch: "extra-condensed", ref: ["4°", 22, 23] },
+  tcLabel: { cls: "gt-cmp-label", family: "Archivo", weight: 500, stretch: "extra-condensed", ref: ["PUNTI A PARTITA", 21, 163], air: 0.018 },
+  tcVal: { cls: "gt-cmp-val", family: "Archivo", weight: 700, stretch: "extra-condensed", ref: ["29.5", 28, 60], air: 0.045 },
+  tcRank: { cls: "gt-cmp-last", family: "Archivo", weight: 700, stretch: "extra-condensed", ref: ["4°", 22, 23], air: 0.03 },
   tcLeg: { cls: "gt-cmp-last", family: "Archivo", weight: 700, stretch: "extra-condensed", ref: ["TOP 10", 11.5, 43] },
   // Template Confronto giocatori ("NFL Player Comparison-selection.png", 10984×6180 → 1920×1080)
   cmpFirst: { cls: "gt-cmp-first", family: "Archivo", weight: 500, stretch: "extra-condensed", ref: ["JUSTIN", 22, 76] },
   cmpLast: { cls: "gt-cmp-last", family: "Archivo", weight: 700, stretch: "extra-condensed", ref: ["HERBERT", 28, 132] },
-  cmpLabel: { cls: "gt-cmp-label", family: "Archivo", weight: 500, stretch: "extra-condensed", ref: ["COMP/ATT", 20, 92] },
-  cmpVal: { cls: "gt-cmp-val", family: "Archivo", weight: 700, stretch: "extra-condensed", ref: ["32/54", 33, 99] },
+  cmpLabel: { cls: "gt-cmp-label", family: "Archivo", weight: 500, stretch: "extra-condensed", ref: ["COMP/ATT", 20, 92], air: 0.018 },
+  cmpVal: { cls: "gt-cmp-val", family: "Archivo", weight: 700, stretch: "extra-condensed", ref: ["32/54", 33, 99], air: 0.045 },
   cmpNote: { cls: "gt-cmp-note", family: "Archivo", weight: 400, stretch: "normal", italic: true, ref: ["* 3 fumble, tutti recuperati dall'attacco (0 persi)", 12.5, 318] },
   cmpSub: { cls: "gt-sub", family: "Archivo Thin", weight: 100, stretch: "normal", natural: true, ref: ["STATISTICHE AGGREGATE", 21, 680] },
   cmpFoot: { cls: "gt-foot", family: "Archivo", weight: 600, stretch: "normal", ref: ["NFL 2026 REGULAR SEASON", 13, 272] },
@@ -229,6 +229,7 @@ function calibrateOne(st) {
     st.ls = n > 1 && !st.natural ? (ink - natural) / (n - 1) : 0;
     if (st.stretch === "extra-condensed") st.ls = Math.max(st.ls, 0);
     if (st.track) st.ls = st.track * st.size; // spaziatura fissa in em (es. "STATISTICA") // Archivo condensato: mai lettere (e spazi) più strette del font
+    if (st.air) st.ls = Math.max(st.ls, st.air * st.size); // spaziatura minima in em: cifre e voci delle tabelle non attaccate
     const h = ctx.measureText("H");
     st.cap = h.actualBoundingBoxAscent;
     st.A = t.fontBoundingBoxAscent;
@@ -2513,11 +2514,12 @@ function renderPlayerStage(stage) {
 // Dati: statistiche stagionali ESPN di tutte le 32 squadre (proprie e concesse); il rank NFL è calcolato
 // confrontando le 32 squadre (ESPN non lo espone), con la direzione giusta per ogni statistica.
 const TC = {
-  panelTop: 241, hdrTop: 471, hdrH: 34, rowsTop: 505.5, rowsBot: 871, barH: 5.5,
-  logo: { cx: 119.5, cy: 356, box: 185 }, textX: 227, cityCap: 294, nickCap: 337,
-  rec: { top: 395, h: 29, pad: 10.5, cap: 404 },
-  hdrCap: 483, labelX: 43, rowRef: 61, labelDy: 20.5, valDy: 17.5, rankBox: { w: 70, h: 38, dy: 10.5 }, rankDy: 19.5,
-  legend: { y: 907, sq: 14, cap: 909 },
+  // rispetto al riferimento: testata più bassa e tabella più lunga, così le righe respirano
+  panelTop: 241, hdrTop: 439, hdrH: 34, rowsTop: 473.5, rowsBot: 899, barH: 5.5,
+  logo: { cx: 119.5, cy: 340, box: 170 }, textX: 227, cityCap: 278, nickCap: 321,
+  rec: { top: 379, h: 29, pad: 10.5, cap: 388 },
+  hdrCap: 451, labelX: 43, rowRef: 61, labelDy: 20.5, valDy: 17.5, rankBox: { w: 70, h: 38, dy: 10.5 }, rankDy: 19.5,
+  legend: { y: 921, sq: 14, cap: 923 },
 };
 const RANK_COL = { top: "#1e9e4a", mid: "#c9cdd3", low: "#d62828" };
 const g0 = (d) => d.own["general.gamesPlayed"] || d.own["passing.teamGamesPlayed"] || 0;
@@ -2869,15 +2871,16 @@ function tcCard(bi, x, w, stats) {
   const TX = narrow ? 178 : TC.textX;
   const lg = narrow ? { cx: 92, cy: TC.logo.cy, box: 140 } : TC.logo, rec = tc.records[bi] || "";
   const recW = inkWidth("tcRec", rec) + 2 * TC.rec.pad;
-  const n = stats.length, pitch = (TC.rowsBot - TC.rowsTop) / n, kt = Math.min(1, (pitch / TC.rowRef) * 1.1);
-  const labelMax = (showV ? valCx : rCx) - 50 - TC.labelX;
+  const n = stats.length, pitch = (TC.rowsBot - TC.rowsTop) / n, kt = Math.min(1, (pitch / TC.rowRef) * 0.95);
+  const LX = narrow ? 24 : TC.labelX, kv = narrow ? kt * 0.88 : kt; // 4 squadre: valori un filo più piccoli, staccati dalle voci
+  const labelMax = (showV ? valCx : rCx) - (narrow ? 62 : 70) - LX;
   let rows = "";
   stats.forEach((st, i) => {
     const y = TC.rowsTop + i * pitch;
     const v = tcDisp(st, d), r = tcRank(st, bi);
     rows += `<div class="g-cell" style="left:${x}px;top:${y}px;width:${w}px;height:${pitch + 0.5}px;background:${i % 2 ? CMP_GREY : "#ffffff"}"></div>
-      ${T("tcLabel", tcLabel(st), x + TC.labelX, y + (pitch - STYLES.tcLabel.ref[1] * kt) / 2, "left", { scale: kt, maxW: labelMax, color: "#1d2026" })}`;
-    if (showV && v != null) rows += T("tcVal", v, x + valCx, y + (pitch - STYLES.tcVal.ref[1] * kt) / 2, "center", { scale: kt, maxW: narrow ? 125 : 170, color: "#0b0b0b" });
+      ${T("tcLabel", tcLabel(st), x + LX, y + (pitch - STYLES.tcLabel.ref[1] * kt) / 2, "left", { scale: kt, maxW: labelMax, color: "#1d2026" })}`;
+    if (showV && v != null) rows += T("tcVal", v, x + valCx, y + (pitch - STYLES.tcVal.ref[1] * kv) / 2, "center", { scale: kv, maxW: narrow ? 105 : 170, color: "#0b0b0b" });
     if (v == null) rows += T("tcVal", "N/D", x + (showV ? valCx : rCx), y + (pitch - STYLES.tcVal.ref[1] * kt) / 2, "center", { scale: kt, color: "#8a9097" });
     if (showR && v != null) { // dato mancante: N/D senza rank
       const bw = TC.rankBox.w * Math.max(kt, 0.85), bh = TC.rankBox.h * kt;
@@ -2888,7 +2891,7 @@ function tcCard(bi, x, w, stats) {
     }
   });
   const hdr = `<div class="g-bar" style="left:${x}px;top:${TC.hdrTop}px;width:${w}px;height:${TC.hdrH}px;background:#0f1e3f"></div>
-    ${T("tcHdr", "STATISTICA", x + 41, TC.hdrCap, "left", { color: "#ffffff" })}
+    ${T("tcHdr", "STATISTICA", x + LX - 2, TC.hdrCap, "left", { color: "#ffffff" })}
     ${showV ? T("tcHdr", "VALORE", x + valCx, TC.hdrCap, "center", { color: "#ffffff" }) : ""}
     ${showR ? T("tcHdr", "RANK NFL", x + rCx, TC.hdrCap, "center", { color: "#ffffff" }) : ""}`;
   return `<div class="g-cell" style="left:${x}px;top:${TC.panelTop}px;width:${w}px;height:${TC.hdrTop - TC.panelTop}px;background:${col}"></div>
@@ -3261,13 +3264,13 @@ function renderTCompareStage(stage) {
 // ---------------------------------------------------------------------------- template Confronto giocatori
 // Misurato su "NFL Player Comparison-selection.png" (10984×6180 → 1920×1080). Solo 16:9.
 const CP = {
-  cardW: 526, gap: 21, panelTop: 241, panelBot: 527.5, rowsBot: 872, barH: 5.5,
+  cardW: 526, gap: 21, panelTop: 241, panelBot: 527.5, rowsBot: 899, barH: 5.5,
   photo: { x: 0, w: 320, top: 222, h: 305.5 }, // box della foto profilo (relativo alla card), sotto il sottotitolo
   logo: { cx: 421.5, cy: 333, box: 180 }, // logo squadra ingrandito
   nameX: 346, firstCap: 433, lastCap: 469, seasonCap: 505, nameMaxW: 164, // nome staccato di ~26 px dal box foto (che finisce a 320)
   qMark: 120, // altezza del "?" che sostituisce il logo (anonimo)
   labelX: 36, valCx: 421.5, rowRef: 68.8, labelDy: 26, valDy: 20,
-  title: { cap: 81, h: 86, maxW: 1500 }, sub: { cap: 191 }, note: { x: 152, cap: 898 },
+  title: { cap: 81, h: 86, maxW: 1500 }, sub: { cap: 191 }, note: { x: 152, cap: 921 },
   brand: [892, 29.3, 136, 32.66],
 };
 const CMP_GREY = "#f3f4f6";
@@ -3754,13 +3757,13 @@ function cmpCard(sl, x, stats) {
       <img class="g-logo${anon ? " g-sil" : ""}" crossorigin="anonymous" src="${headshot}" alt="" onerror="this.remove()" style="left:${ph.w / 2 - hsW / 2}px;top:0;width:${hsW}px;height:${hsH}px">
     </div>`;
   const n = stats.length, pitch = (CP.rowsBot - CP.panelBot) / n;
-  const kt = Math.min(1, (pitch / CP.rowRef) * 1.15);
+  const kt = Math.min(1, (pitch / CP.rowRef) * 1);
   let rows = "";
   stats.forEach((st, i) => {
     const y = CP.panelBot + i * pitch;
     const v = cmpValue(st, sl.agg);
     const showV = cmp.show !== "rank", showR = cmp.show !== "value";
-    const valCx = showR ? CP.cardW - 190 : CP.valCx, rCx = showV ? CP.cardW - 62 : CP.valCx;
+    const valCx = showR ? CP.cardW - 200 : CP.valCx, rCx = showV ? CP.cardW - 62 : CP.valCx;
     rows += `<div class="g-cell" style="left:${x}px;top:${y}px;width:${CP.cardW}px;height:${pitch + 0.5}px;background:${i % 2 ? CMP_GREY : "#ffffff"}"></div>
       ${T("cmpLabel", st.label, x + CP.labelX, y + (pitch - STYLES.cmpLabel.ref[1] * kt) / 2, "left", { scale: kt, maxW: (showV ? valCx : rCx) - 60 - CP.labelX })}
       ${showV && v != null ? T("cmpVal", v, x + valCx, y + (pitch - STYLES.cmpVal.ref[1] * kt) / 2, "center", { scale: kt, maxW: showR ? 150 : 190 }) : ""}
