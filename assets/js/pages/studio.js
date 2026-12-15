@@ -5,8 +5,8 @@
 // "NFL Calendar-selection (1).png" (riportato a 1920×1080).
 // ============================================================================
 
-import { renderChrome, loading, showError, esc, espnImg, weekLabel, weekRange, tvItalia, dayKey } from "../ui.js?v=202612151424";
-import { getScoreboard, getWeek, getStandings, getSummary, getPlayerMedia, getWebPhotos, getTeams, getSchedule, getRoster, getGamelog, getAthleteRanking, getTeamSeason, getQualified, getEventTeamStats, getSeasonPlayers, getTeamHistory, getTeamStaff, getWikiPhoto, setCurrentSeason, currentWeekIndex, getAthlete, getCareerStats, getWikiCareer, searchPlayers, searchWikiPlayers, getCareerLeaders } from "../api.js?v=202612151424";
+import { renderChrome, loading, showError, esc, espnImg, weekLabel, weekRange, tvItalia, dayKey } from "../ui.js?v=202612151431";
+import { getScoreboard, getWeek, getStandings, getSummary, getPlayerMedia, getWebPhotos, getTeams, getSchedule, getRoster, getGamelog, getAthleteRanking, getTeamSeason, getQualified, getEventTeamStats, getSeasonPlayers, getTeamHistory, getTeamStaff, getWikiPhoto, setCurrentSeason, currentWeekIndex, getAthlete, getCareerStats, getWikiCareer, searchPlayers, searchWikiPlayers, getCareerLeaders } from "../api.js?v=202612151431";
 
 renderChrome("");
 
@@ -2628,6 +2628,10 @@ const TC_STATS = [
     { key: "prLong", label: "PUNT RETURN PIÙ LUNGO", v: O("returning.longPuntReturn"), better: "high" },
     { key: "prFc", label: "FAIR CATCH", v: O("returning.puntReturnFairCatches"), count: true, better: null },
   ]],
+  ["CALENDARIO", [
+    // % di vittorie complessiva degli avversari affrontati nel periodo (1° = calendario più difficile): vedi tcAddSos
+    { key: "sos", label: "STRENGTH OF SCHEDULE", v: (d) => d.sos ?? null, fmt: "pct", better: "high" },
+  ]],
 ];
 // Ogni conteggio compare due volte nella lista: totale ("PUNTI SEGNATI") e a partita ("PUNTI SEGNATI/PARTITA").
 const TC_LISTS = TC_STATS.map(([g, list]) => [g, list.flatMap((st) => (st.count
@@ -2782,6 +2786,7 @@ async function loadTCompare() {
         const ids = tc.show === "value" ? mine : teamList.map((t) => t.id);
         pool = await tcPeriodData(per, ids, season);
       }
+      pool = await tcAddSos(pool, season, per);
       group.forEach((b) => { tc.pools[b.i] = pool; tc.box[b.i] = pool[b.id]; });
     }
     tc.data = tc.pools[0] || {};
@@ -2828,7 +2833,7 @@ tcEls.n.addEventListener("change", async () => {
   await loadTCompare();
 });
 tcEls.nStats.addEventListener("change", () => { tc.nStats = Number(tcEls.nStats.value); tcRenderControls(); renderAll(); });
-tcEls.show.addEventListener("change", () => { tc.show = tcEls.show.value; if (tc.period === "season") renderAll(); else loadTCompare(); });
+tcEls.show.addEventListener("change", () => { tc.show = tcEls.show.value; loadTCompare(); }); // il rank richiede tutte le 32 squadre
 tcEls.period.addEventListener("change", () => { const v = tcEls.period.value; tc.period = v === "season" || v === "weeks" ? v : Number(v); tcRenderControls(); loadTCompare(); });
 [0, 1, 2, 3].forEach((i) => [tcEls.from[i], tcEls.to[i]].forEach((el) => el.addEventListener("change", () => { tc.ranges[i] = readRange(tcEls.from[i], tcEls.to[i]); loadTCompare(); })));
 tcEls.stats.forEach((el, i) => el.addEventListener("change", () => { tc.stats[i] = el.value; renderAll(); }));
@@ -2890,6 +2895,30 @@ async function tcLastGames(id, season = curSeason(), period = tc.period) {
     .filter((e) => e.state === "post")
     .sort((a, b) => new Date(b.date) - new Date(a.date));
   return pickPeriod(ev, period, (e) => e.week);
+}
+/**
+ * Strength of schedule affrontato: somma dei record stagionali (a oggi) degli avversari già incontrati nel periodo,
+ * in % di vittorie (pareggio = mezza vittoria; chi è stato affrontato due volte conta due volte, come nel dato NFL).
+ * Se manca il record di un avversario il valore resta assente, invece di un numero sbagliato.
+ */
+async function tcAddSos(pool, season, period) {
+  const rec = {}, games = {};
+  const queue = teamList.map((t) => t.id);
+  await Promise.all(Array.from({ length: 8 }, async () => {
+    while (queue.length) {
+      const id = queue.shift();
+      try {
+        const all = (await tcLastGames(id, season, "season")).filter((e) => e.result); // senza le partite annullate
+        rec[id] = { pts: all.reduce((a, e) => a + (e.result === "W" ? 1 : e.result === "T" ? 0.5 : 0), 0), n: all.length };
+        games[id] = pickPeriod(all, period, (e) => e.week);
+      } catch { /* calendario non disponibile */ }
+    }
+  }));
+  return Object.fromEntries(Object.entries(pool).map(([id, d]) => {
+    const opps = (games[id] || []).map((e) => rec[e.opp.id]);
+    const n = opps.every(Boolean) ? opps.reduce((a, o) => a + o.n, 0) : 0;
+    return [id, { ...d, sos: n ? (opps.reduce((a, o) => a + o.pts, 0) / n) * 100 : null }];
+  }));
 }
 function tcSumMaps(maps) {
   const out = {};

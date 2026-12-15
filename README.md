@@ -308,6 +308,8 @@ percentuali sono una voce sola. **Mostra**: dato + rank, solo dato, solo rank. I
 calcolato confrontando le statistiche stagionali ESPN di tutte le 32 squadre (ESPN non lo
 espone), nella direzione giusta per ogni statistica (es. punti concessi: meno = meglio);
 colori: top 10 verde, 11-22 grigio, bottom 10 rosso. Titolo e sottotitolo obbligatori.
+**STRENGTH OF SCHEDULE** (gruppo CALENDARIO): % di vittorie complessiva degli avversari affrontati nel
+periodo scelto, con i loro record stagionali a oggi; 1° = calendario più difficile.
 Non disponibili in ESPN: QB hit, safety, goal-to-go %.
 **Squadra anonima** (casella sotto ogni squadra, solo con 2-3 squadre): box in grigio neutro,
 "?" al posto del logo, "SQUADRA / A·B·C" al posto di città e nome, anche nel titolo automatico

@@ -1,5 +1,5 @@
-import { renderChrome, loading, showError, staleNotice, updatedLine, teamLogo, teamHref, every, esc } from "../ui.js?v=202612151424";
-import { getStandings } from "../api.js?v=202612151424";
+import { renderChrome, loading, showError, staleNotice, updatedLine, teamLogo, teamHref, every, esc } from "../ui.js?v=202612151431";
+import { getStandings } from "../api.js?v=202612151431";
 
 renderChrome("classifiche");
 
