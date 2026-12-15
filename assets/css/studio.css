@@ -157,3 +157,4 @@
 .cr-search .text-input { flex: 1; min-width: 0; }
 .cr-picks { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px 14px; margin-top: 12px; }
 .cr-picks:empty { display: none; }
+.cmp-stats > .select-field, .cmp-players > .cmp-player { align-content: start; }

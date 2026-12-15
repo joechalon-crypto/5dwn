@@ -298,6 +298,10 @@ avversario con logo (una sola week), più l'anno se le stagioni sono diverse. Pa
 nei colori della squadra con bordo curvo e striscia del colore secondario; foto profilo ESPN o foto
 da URL/file. Titolo = nome (sostituibile), sottotitolo automatico "WEEK 1/3 vs WEEK 4" (sostituibile).
 
+**Confronto stat team** (`?t=confronto-stat-team`): stessa grafica, per una squadra in 1, 2 o 3 periodi (proposti: le week
+giocate divise a metà). Statistiche del Confronto squadre (attacco, difesa, special teams, calendario) sommate partita per
+partita; sotto ogni periodo partite e record. Pannello in tinta unita (senza fascia scura né striscia): logo della squadra, un giocatore del roster oppure foto da URL/file.
+
 **Template 8 — Confronto squadre** (riferimento "NFL Team Comparison", solo 16:9): voce
 **Confronto squadre**. 2, 3 o 4 squadre (con 4 card più strette: logo, colonne e rank compattati), 5-7 statistiche scelte da tendine divise in
 ATTACCO / DIFESA / SPECIAL TEAMS (incluse le efficienze yard/giocata, yard/tentativo,

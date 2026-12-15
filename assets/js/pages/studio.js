@@ -5,8 +5,8 @@
 // "NFL Calendar-selection (1).png" (riportato a 1920×1080).
 // ============================================================================
 
-import { renderChrome, loading, showError, esc, espnImg, weekLabel, weekRange, tvItalia, dayKey } from "../ui.js?v=202612151453";
-import { getScoreboard, getWeek, getStandings, getSummary, getPlayerMedia, getWebPhotos, getTeams, getSchedule, getRoster, getGamelog, getAthleteRanking, getTeamSeason, getQualified, getEventTeamStats, getSeasonPlayers, getTeamHistory, getTeamStaff, getWikiPhoto, setCurrentSeason, currentWeekIndex, getAthlete, getCareerStats, getWikiCareer, searchPlayers, searchWikiPlayers, getCareerLeaders } from "../api.js?v=202612151453";
+import { renderChrome, loading, showError, esc, espnImg, weekLabel, weekRange, tvItalia, dayKey } from "../ui.js?v=202612151503";
+import { getScoreboard, getWeek, getStandings, getSummary, getPlayerMedia, getWebPhotos, getTeams, getSchedule, getRoster, getGamelog, getAthleteRanking, getTeamSeason, getQualified, getEventTeamStats, getSeasonPlayers, getTeamHistory, getTeamStaff, getWikiPhoto, setCurrentSeason, currentWeekIndex, getAthlete, getCareerStats, getWikiCareer, searchPlayers, searchWikiPlayers, getCareerLeaders } from "../api.js?v=202612151503";
 
 renderChrome("");
 
@@ -34,6 +34,7 @@ const stages = {
   draftTall: { root: document.getElementById("gfx-draft-tall"), wrap: document.getElementById("preview-draft-tall"), W: 1080, H: 1920 },
   playoff: { root: document.getElementById("gfx-playoff"), wrap: document.getElementById("preview-playoff"), W: 1920, H: 1080 },
   statsplit: { root: document.getElementById("gfx-statsplit"), wrap: document.getElementById("preview-statsplit"), W: 1920, H: 1080 },
+  teamsplit: { root: document.getElementById("gfx-teamsplit"), wrap: document.getElementById("preview-teamsplit"), W: 1920, H: 1080 },
   career: { root: document.getElementById("gfx-career"), wrap: document.getElementById("preview-career"), W: 1920, H: 1080 },
 };
 
@@ -302,7 +303,7 @@ const G_TALL = {
 let G = G_WIDE; // geometria attiva (impostata da renderStage)
 
 // Template attivo: "calendar" (orari + TV) o "results" (punteggi finali, solo partite concluse).
-let tpl = { risultati: "results", classifiche: "standings", partita: "game", giocatore: "player", squadra: "team", confronto: "compare", "confronto-squadre": "tcompare", "confronto-stat": "statsplit", "playoff-picture": "playoff", "grafica-libera": "free", "calendari-confronto": "multisched", tiers: "tiers", "ordine-draft": "draft", "tag-risultato": "tag", palmares: "career" }[new URLSearchParams(location.search).get("t")] || "calendar";
+let tpl = { risultati: "results", classifiche: "standings", partita: "game", giocatore: "player", squadra: "team", confronto: "compare", "confronto-squadre": "tcompare", "confronto-stat": "statsplit", "confronto-stat-team": "teamsplit", "playoff-picture": "playoff", "grafica-libera": "free", "calendari-confronto": "multisched", tiers: "tiers", "ordine-draft": "draft", "tag-risultato": "tag", palmares: "career" }[new URLSearchParams(location.search).get("t")] || "calendar";
 const SCORE_WIN = "#111111", SCORE_LOSE = "#b9bec8", DASH = "#000000";
 
 // Formato mostrato in anteprima: "wide" (16:9) o "tall" (storie IG 9:16).
@@ -324,6 +325,7 @@ const OV_FIELDS = {
   compare: { title: true, sub: true, foot: true },
   tcompare: { title: true, sub: true, foot: true },
   statsplit: { title: true, sub: true },
+  teamsplit: { title: true, sub: true },
   career: { title: true, sub: true },
   playoff: { title: true, sub: true, foot: true },
   draft: { title: true, sub: true, foot: true },
@@ -380,6 +382,7 @@ function applyVisibility() {
     else if (el.classList.contains("tpl-team")) ok = tpl === "team"; // per ora solo 16:9
     else if (el.classList.contains("tpl-compare")) ok = tpl === "compare"; // per ora solo 16:9
     else if (el.classList.contains("tpl-statsplit")) ok = tpl === "statsplit";
+    else if (el.classList.contains("tpl-teamsplit")) ok = tpl === "teamsplit";
     else if (el.classList.contains("tpl-career")) ok = tpl === "career";
     else if (el.classList.contains("tpl-tag")) ok = tpl === "tag";
     else if (el.classList.contains("tpl-draft")) ok = tpl === "draft" && el.dataset.fmt === fmt;
@@ -394,7 +397,7 @@ function applyVisibility() {
   });
   document.querySelectorAll(".game-only").forEach((el) => (el.hidden = !isGameLike()));
   document.querySelectorAll(".player-only").forEach((el) => (el.hidden = tpl !== "player"));
-  document.getElementById("fmt-toggle").hidden = ["player", "tag", "team", "compare", "tcompare", "statsplit", "career", "playoff", "free", "multisched", "tiers"].includes(tpl);
+  document.getElementById("fmt-toggle").hidden = ["player", "tag", "team", "compare", "tcompare", "statsplit", "teamsplit", "career", "playoff", "free", "multisched", "tiers"].includes(tpl);
   document.querySelectorAll(".tag-only").forEach((el) => (el.hidden = tpl !== "tag"));
   gameSelect.closest(".select-field").hidden = !(isGameLike() || tpl === "tag");
   document.querySelectorAll(".draft-only").forEach((el) => (el.hidden = tpl !== "draft"));
@@ -402,12 +405,13 @@ function applyVisibility() {
   document.querySelectorAll(".multisched-only").forEach((el) => (el.hidden = tpl !== "multisched"));
   document.querySelectorAll(".free-only").forEach((el) => (el.hidden = tpl !== "free"));
   document.querySelectorAll(".statsplit-only").forEach((el) => (el.hidden = tpl !== "statsplit"));
+  document.querySelectorAll(".teamsplit-only").forEach((el) => (el.hidden = tpl !== "teamsplit"));
   document.querySelectorAll(".career-only").forEach((el) => (el.hidden = tpl !== "career"));
   document.querySelectorAll(".tcompare-only").forEach((el) => (el.hidden = tpl !== "tcompare"));
   document.querySelectorAll(".tfocus-only").forEach((el) => (el.hidden = !(tpl === "tcompare" && tc.n === 1)));
   document.querySelectorAll(".team-only").forEach((el) => (el.hidden = tpl !== "team"));
   document.querySelectorAll(".compare-only").forEach((el) => (el.hidden = tpl !== "compare"));
-  weekSelect.closest(".select-field").hidden = ["team", "compare", "tcompare", "statsplit", "career", "playoff", "draft", "free", "multisched", "tiers"].includes(tpl);
+  weekSelect.closest(".select-field").hidden = ["team", "compare", "tcompare", "statsplit", "teamsplit", "career", "playoff", "draft", "free", "multisched", "tiers"].includes(tpl);
   if (tpl === "free") document.querySelector(".studio-texts").open = true; // titolo e sottotitolo si scrivono lì
   if (tpl === "compare" || tpl === "tcompare") document.querySelector(".studio-texts").open = true; // titolo e sottotitolo vanno sempre scritti
   syncOverrideFields();
@@ -804,6 +808,10 @@ function syncOverridePlaceholders() {
 function renderAllInner() {
   if (tpl === "statsplit") {
     if (sp.loaded) renderStatSplitStage(stages.statsplit);
+    return;
+  }
+  if (tpl === "teamsplit") {
+    if (tsp.loaded) renderTeamSplitStage(stages.teamsplit);
     return;
   }
   if (tpl === "career") {
@@ -2684,7 +2692,7 @@ function pickPeriod(list, period, weekOf) {
 /** Nel titolo automatico: "W4" / "W1-3" con le week scelte, altrimenti l'anno. */
 const titleWhen = (p, season) => { const r = periodWeeks(p); return r ? `W${r.from}${r.to !== r.from ? `-${r.to}` : ""}` : String(season); };
 const periodText = (p) => { const r = periodWeeks(p); return r ? (r.from === r.to ? `week ${r.from}` : `week ${r.from}-${r.to}`) : p === "season" ? "intera stagione" : p === 1 ? "ultima partita" : `ultime ${p} partite`; };
-const weekOptions = () => Array.from({ length: WEEKS_MAX }, (_, i) => `<option value="${i + 1}">Week ${i + 1}</option>`).join("");
+const weekOptions = () => Array.from({ length: WEEKS_MAX }, (_, i) => `<option value="${i + 1}">W${i + 1}</option>`).join("");
 /** Tendine "dalla week / alla week" di un box → intervallo "wA-B" (ordinato). */
 function readRange(fromEl, toEl) {
   let a = Number(fromEl.value) || 1, b = Number(toEl.value) || WEEKS_MAX;
@@ -3916,11 +3924,11 @@ const spAgg = (s) => { const gl = sp.logs[s.season]; return gl ? aggregateGamelo
 const spWhole = (s) => s.from === 1 && s.to >= 17;
 const spWeeks = (s) => (spWhole(s) ? "STAGIONE" : s.from === s.to ? `WEEK ${s.from}` : `WEEK ${s.from}/${s.to}`);
 /** Etichetta della colonna (l'anno, se le stagioni sono diverse, va nella riga sotto). */
-function spBadge(s, agg, withYear = false) {
+function spBadge(s, agg, withYear = false, mode = sp.mode) {
   const yr = withYear ? ` · ${s.season}` : "";
   if (s.from === s.to) return `WEEK ${s.from}${yr}`;
   const span = spWhole(s) ? "STAGIONE" : `W${s.from}–${s.to}`;
-  return `${sp.mode === "avg" && (agg?.games || 0) > 1 ? "MEDIA" : "TOTALE"} ${span}${yr}`;
+  return `${mode === "avg" && (agg?.games || 0) > 1 ? "MEDIA" : "TOTALE"} ${span}${yr}`;
 }
 function spAvailable() {
   const aggs = sp.splits.slice(0, sp.nSplits).map(spAgg);
@@ -4036,25 +4044,29 @@ spEls.splits.forEach((el, i) => {
     spRefresh();
   }));
 });
-spEls.photoUrl.addEventListener("change", async () => {
-  const url = spEls.photoUrl.value.trim();
-  if (!url) { sp.photoUrl = null; renderAll(); return; }
-  if (await customPhotoOk(url)) { sp.photoUrl = url; renderAll(); }
-  else status.textContent = "Questa immagine non si può usare nel PNG (il sito che la ospita non lo permette): scaricala e caricala con \"File\".";
-});
-spEls.photoFile.addEventListener("change", (e) => {
-  const file = e.target.files?.[0];
-  if (!file) return;
-  if (sp.photoUpload) URL.revokeObjectURL(sp.photoUpload);
-  sp.photoUpload = URL.createObjectURL(file);
-  e.target.value = "";
-  renderAll();
-});
-spEls.photoReset.addEventListener("click", () => {
-  if (sp.photoUpload) URL.revokeObjectURL(sp.photoUpload);
-  sp.photoUpload = null; sp.photoUrl = null; spEls.photoUrl.value = "";
-  renderAll();
-});
+/** Foto scelta a mano (URL o file), uguale per Confronto stat player e team. */
+function spPhotoControls(S, els) {
+  els.photoUrl.addEventListener("change", async () => {
+    const url = els.photoUrl.value.trim();
+    if (!url) { S.photoUrl = null; renderAll(); return; }
+    if (await customPhotoOk(url)) { S.photoUrl = url; renderAll(); }
+    else status.textContent = "Questa immagine non si può usare nel PNG (il sito che la ospita non lo permette): scaricala e caricala con \"File\".";
+  });
+  els.photoFile.addEventListener("change", (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (S.photoUpload) URL.revokeObjectURL(S.photoUpload);
+    S.photoUpload = URL.createObjectURL(file);
+    e.target.value = "";
+    renderAll();
+  });
+  els.photoReset.addEventListener("click", () => {
+    if (S.photoUpload) URL.revokeObjectURL(S.photoUpload);
+    S.photoUpload = null; S.photoUrl = null; els.photoUrl.value = "";
+    renderAll();
+  });
+}
+spPhotoControls(sp, spEls);
 
 /** Bordo curvo del pannello squadra: x del bordo alle quote 0 / H. */
 function spCurve(H, dx = 0) {
@@ -4062,17 +4074,33 @@ function spCurve(H, dx = 0) {
   return `M${P.top + dx},0 C${P.top + dx},${H * 0.45} ${P.mid + dx},${H * 0.78} ${P.bot + dx},${H}`;
 }
 function renderStatSplitStage(stage) {
-  const { W, H, root } = stage;
   const t = sp.teamInfo || sp.team, p = sp.player;
   if (!t || !p) return;
-  const col = cellColor(t), alt = t.alt && !/^#?f{3,6}$/i.test(t.alt) ? t.alt : "#c8102e";
-  const P = SP.panel, n = sp.nSplits, splits = sp.splits.slice(0, n);
-  const aggs = splits.map(spAgg);
+  const aggs = sp.splits.slice(0, sp.nSplits).map(spAgg), pos = p.pos || sp.player?.pos || "";
+  drawSplitStage(stage, sp, {
+    t, aggs, name: (p.name || "").toUpperCase(), teamLine: `${(t.name || "").toUpperCase()}${pos ? ` · ${pos}` : ""}`,
+    image: spHeadshot(stage.H, p.id),
+    rows: sp.stats.slice(0, sp.nStats).map((k) => CMP_STATS.find((s) => s.key === k)).filter(Boolean)
+      .map((st) => ({ label: SP_LABELS[st.key] || st.label, low: CMP_LOW.has(st.key), vals: aggs.map((a) => spValue(st, a)) })),
+  });
+}
+/** Foto profilo ESPN grande, appoggiata in fondo al pannello. */
+const spHeadshot = (H, id) => `<div class="g-clip" style="position:absolute;overflow:hidden;left:0;top:${SP.panel.band}px;width:${SP.panel.top + SP.panel.red}px;height:${H - SP.panel.band}px">
+        <img class="g-logo" crossorigin="anonymous" src="https://a.espncdn.com/i/headshots/nfl/players/full/${id}.png" alt="" onerror="this.remove()" style="left:-150px;top:${H - SP.panel.band - 640}px;width:${640 * (600 / 436)}px;height:640px"></div>`;
+/**
+ * Grafica "split" (giocatore o squadra): S = stato del template (split, modalità, evidenziazione, foto scelta);
+ * v = { t: squadra, aggs: dati di ogni split, name, teamLine, image: immagine automatica del pannello, solid: pannello in tinta unita, rows: [{label, low, flat, vals}] }.
+ */
+function drawSplitStage(stage, S, v) {
+  const { W, H, root } = stage;
+  const { t, aggs } = v;
+  const col = cellColor(t), alt = v.solid ? col : t.alt && !/^#?f{3,6}$/i.test(t.alt) ? t.alt : "#c8102e";
+  const P = SP.panel, n = S.nSplits, splits = S.splits.slice(0, n);
   const multiSeason = new Set(splits.map((s) => s.season)).size > 1;
   // sfondo: chiaro del sito + pannello squadra a sinistra (bordo curvo) + ombra della tabella
   const C = SP.card;
   const extra = `<path d="${spCurve(H)} L0,${H} L0,0 Z" fill="${col}"/>
-      <rect x="0" y="0" width="${P.top + P.red + 4}" height="${P.band}" fill="#000000" opacity="0.18"/>
+      ${v.solid ? "" : `<rect x="0" y="0" width="${P.top + P.red + 4}" height="${P.band}" fill="#000000" opacity="0.18"/>`}
       <defs><filter id="sp-sh" x="-10%" y="-10%" width="120%" height="130%"><feGaussianBlur stdDeviation="14"/></filter></defs>
       <rect x="${C.x}" y="${C.y + 10}" width="${C.w}" height="${C.bot - C.y}" fill="#0f1e4a" opacity="0.16" filter="url(#sp-sh)"/>`;
   const bg = background(W, H, true).replace(/<\/svg>\s*$/, `${extra}</svg>`);
@@ -4084,25 +4112,21 @@ function renderStatSplitStage(stage) {
     .replace(/<\/svg>\s*$/, `</g><path d="${spCurve(H)} L${P.bot + P.red},${H} C${P.mid + P.red},${H * 0.78} ${P.top + P.red},${H * 0.45} ${P.top + P.red},0 Z" fill="${alt}"/></svg>`);
   const overlay = `<img class="g-logo" alt="" src="data:image/svg+xml;charset=utf-8,${encodeURIComponent(over)}" style="left:0;top:0;width:${W}px;height:${H}px">`;
   // foto: caricata/URL (riempie il pannello) oppure foto profilo ESPN grande, appoggiata in fondo
-  const custom = sp.photoUpload || sp.photoUrl;
+  const custom = S.photoUpload || S.photoUrl;
   const photo = custom
-    ? `<img class="g-logo g-cover" ${sp.photoUpload ? "" : 'crossorigin="anonymous"'} src="${esc(custom)}" alt="" style="left:0;top:${P.band}px;width:${P.top + P.red}px;height:${H - P.band}px">`
-    : `<div class="g-clip" style="position:absolute;overflow:hidden;left:0;top:${P.band}px;width:${P.top + P.red}px;height:${H - P.band}px">
-        <img class="g-logo" crossorigin="anonymous" src="https://a.espncdn.com/i/headshots/nfl/players/full/${p.id}.png" alt="" onerror="this.remove()" style="left:-150px;top:${H - P.band - 640}px;width:${640 * (600 / 436)}px;height:640px"></div>`;
+    ? `<img class="g-logo g-cover" ${S.photoUpload ? "" : 'crossorigin="anonymous"'} src="${esc(custom)}" alt="" style="left:0;top:${P.band}px;width:${P.top + P.red}px;height:${H - P.band}px">`
+    : v.image;
   // testi
-  const name = (p.name || "").toUpperCase();
-  const pos = p.pos || sp.player?.pos || "";
-  const teamLine = `${(t.name || "").toUpperCase()}${pos ? ` · ${pos}` : ""}`;
   const autoSub = splits.map((s) => `${spWeeks(s)}${multiSeason || spWhole(s) ? ` ${s.season}` : ""}`).join(" vs ");
-  const title = ovr("title", name), sub = ovr("sub", autoSub);
+  const title = ovr("title", v.name), sub = ovr("sub", autoSub);
   const year = Math.max(...splits.map((s) => s.season));
   // tabella
-  const stats = sp.stats.slice(0, sp.nStats).map((k) => CMP_STATS.find((s) => s.key === k)).filter(Boolean);
+  const stats = v.rows;
   const [a0, a1] = n === 1 ? [SP.colArea[0] + 260, SP.colArea[1]] : SP.colArea, cw = (a1 - a0) / n, cx = (i) => a0 + cw * (i + 0.5); // un solo periodo: più spazio alle etichette
   let hdr = `<div class="g-cell" style="left:${C.x}px;top:${C.y}px;width:${C.w}px;height:${C.hdrBot - C.y}px;background:#ffffff"></div>
     ${T("spHdr", "STATISTICA", SP.labelX, SP.hdrCap, "left", { color: "#8a909a" })}`;
   splits.forEach((s, i) => {
-    const agg = aggs[i], label = spBadge(s, agg);
+    const agg = aggs[i], label = spBadge(s, agg, false, S.mode), rec = agg?.record ? ` · ${agg.record}` : "";
     const tw = Math.min(inkWidth("spBadge", label), cw - 24 - 2 * SP.badge.pad), bw = tw + 2 * SP.badge.pad;
     const yr = multiSeason ? ` · ${s.season}` : "";
     hdr += `<div class="g-cell" style="left:${cx(i) - bw / 2}px;top:${SP.badge.top}px;width:${bw}px;height:${SP.badge.h}px;background:${SP_NAVY}"></div>
@@ -4110,12 +4134,12 @@ function renderStatSplitStage(stage) {
     const g = agg?.games || 0;
     if (s.from === s.to && agg?.lastEvent) {
       const ev = agg.lastEvent, full = ev.opp?.nickname ? ev.opp : teamList.find((x) => x.abbr === ev.opp?.abbr || x.id === ev.opp?.id) || ev.opp || {};
-      const txt = `${ev.atVs === "@" ? "@" : "vs"} ${full.nickname || full.short || full.abbr || ""}${yr}`;
+      const txt = `${ev.atVs === "@" ? "@" : "vs"} ${full.nickname || full.short || full.abbr || ""}${rec}${yr}`;
       const tw = inkWidth("spSmall", txt), lw = 30, gap = 8, x0 = cx(i) - (tw + gap + lw) / 2;
       hdr += `${T("spSmall", txt, x0, SP.capCap, "left", { color: "#3a3f48" })}
         <img class="g-logo" crossorigin="anonymous" src="${teamLogoUrl(full.abbr ? full : { abbr: full.abbr || "" }, 80)}" alt="" style="left:${x0 + tw + gap}px;top:${SP.capCap - 8}px;width:${lw}px;height:${lw}px">`;
     } else {
-      hdr += T("spSmall", `${g === 0 ? "nessuna partita" : g === 1 ? "1 partita" : `${g} partite`}${yr}`, cx(i), SP.capCap, "center", { color: "#3a3f48", maxW: cw - 20 });
+      hdr += T("spSmall", `${g === 0 ? "nessuna partita" : g === 1 ? "1 partita" : `${g} partite`}${g ? rec : ""}${yr}`, cx(i), SP.capCap, "center", { color: "#3a3f48", maxW: cw - 20 });
     }
   });
   hdr += `<div class="g-bar" style="left:${C.x}px;top:${C.hdrBot}px;width:${C.w}px;height:${C.rule}px;background:${SP_NAVY}"></div>`;
@@ -4125,15 +4149,14 @@ function renderStatSplitStage(stage) {
   stats.forEach((st, r) => {
     const y = rowsTop + r * pitch;
     rows += `<div class="g-cell" style="left:${C.x}px;top:${y}px;width:${C.w}px;height:${pitch + 0.5}px;background:${r % 2 ? "#f3f4f6" : "#ffffff"}"></div>
-      ${T("spLabel", SP_LABELS[st.key] || st.label, SP.labelX, y + (pitch - STYLES.spLabel.ref[1] * kt) / 2, "left", { color: "#1d2026", scale: kt, maxW: a0 - SP.labelX - 40 })}`;
-    const vals = aggs.map((a) => spValue(st, a));
-    const nums = vals.map((v) => v?.n).filter((v) => v != null);
-    const low = CMP_LOW.has(st.key);
-    const best = nums.length > 1 ? (low ? Math.min(...nums) : Math.max(...nums)) : null;
-    vals.forEach((v, i) => {
-      const txt = v ? v.text : "N/D";
-      const strong = sp.highlight === "none" || best == null || (v && Math.abs(v.n - best) < 1e-9);
-      rows += T("spVal", txt, cx(i), y + (pitch - STYLES.spVal.ref[1] * kt) / 2, "center", { color: !v ? "#8a9097" : strong ? SP_NAVY : SP_GREY_VAL, scale: kt, maxW: cw - 30 });
+      ${T("spLabel", st.label, SP.labelX, y + (pitch - STYLES.spLabel.ref[1] * kt) / 2, "left", { color: "#1d2026", scale: kt, maxW: a0 - SP.labelX - 40 })}`;
+    const { vals } = st;
+    const nums = vals.map((x) => x?.n).filter((x) => x != null);
+    const best = nums.length > 1 && !st.flat ? (st.low ? Math.min(...nums) : Math.max(...nums)) : null;
+    vals.forEach((x, i) => {
+      const txt = x ? x.text : "N/D";
+      const strong = S.highlight === "none" || best == null || (x && Math.abs(x.n - best) < 1e-9);
+      rows += T("spVal", txt, cx(i), y + (pitch - STYLES.spVal.ref[1] * kt) / 2, "center", { color: !x ? "#8a9097" : strong ? SP_NAVY : SP_GREY_VAL, scale: kt, maxW: cw - 30 });
     });
   });
   root.style.width = `${W}px`;
@@ -4145,7 +4168,7 @@ function renderStatSplitStage(stage) {
       ${overlay}
       <img class="g-logo" src="assets/5dwn-logo-light.png" alt="5DWN" style="left:${SP.brand.x}px;top:${SP.brand.y}px;width:${SP.brand.h * (678 / 576)}px;height:${SP.brand.h}px">
       <img class="g-logo" crossorigin="anonymous" src="${teamLogoUrl(t, 120)}" alt="" style="left:${SP.teamLine.x}px;top:${SP.teamLine.cap + 11 - SP.teamLine.logoW / 2}px;width:${SP.teamLine.logoW}px;height:${SP.teamLine.logoW}px">
-      ${T("spTeam", teamLine, SP.teamLine.textX, SP.teamLine.cap, "left", { color: SP_NAVY, maxW: 1100 })}
+      ${T("spTeam", v.teamLine, SP.teamLine.textX, SP.teamLine.cap, "left", { color: SP_NAVY, maxW: 1100 })}
       ${rectBar(SP.year.rule, SP_NAVY)}
       ${T("stInk", String(year), SP.year.right, SP.year.cap, "right", { scale: 1.1 })}
       ${title ? T("week", title, SP.title.x, SP.title.cap, "left", { color: SP_NAVY, scale: SP.title.h / STYLES.week.ref[1], maxW: SP.title.maxW }) : ""}
@@ -4158,6 +4181,157 @@ document.getElementById("dl-statsplit").addEventListener("click", () => {
   if (!sp.loaded || !sp.player) return;
   const slug = `${(sp.player.name || "").toLowerCase().normalize("NFD").replace(/[^a-z0-9]+/g, "-")}-${sp.splits.slice(0, sp.nSplits).map((s) => `${s.season}w${s.from}-${s.to}`).join("-vs-")}`;
   exportPng(stages.statsplit, `5dwn-confronto-stat-${slug}.png`);
+});
+
+// ---------------------------------------------------------------------------- template Confronto stat team
+// Stessa grafica del Confronto stat player, per una squadra in 1-3 periodi (es. Giants W1-7 contro W8-14, anche stagioni passate).
+const tsp = { nSplits: 2, nStats: 7, mode: "avg", highlight: "best", season: 0, team: null, teamInfo: null, image: "logo", roster: [], splits: [], stats: [], data: {}, loaded: false, photoUrl: null, photoUpload: null };
+const tspEl = (id) => document.getElementById(`tsp-${id}`);
+const tspEls = {
+  nSplits: tspEl("nsplits"), nStats: tspEl("nstats"), mode: tspEl("mode"), highlight: tspEl("highlight"),
+  season: tspEl("season"), team: tspEl("team"), image: tspEl("player"),
+  photoUrl: tspEl("photourl"), photoFile: tspEl("photofile"), photoReset: tspEl("photoreset"),
+  splits: [0, 1, 2].map((i) => ({ wrap: tspEl(`s${i}`), season: tspEl(`sseason${i}`), from: tspEl(`from${i}`), to: tspEl(`to${i}`) })),
+  stats: [...document.querySelectorAll(".tsp-stat")],
+};
+// voci del Confronto squadre, una volta sola (totale o media si sceglie in "Valori"), in minuscolo come nello stat player
+const TSP_STATS = TC_STATS.flatMap(([, list]) => list);
+const tspLabel = (st) => { const l = st.label.toLowerCase().replace(/\btd\b/g, "TD"); return l[0].toUpperCase() + l.slice(1); };
+const TSP_DEFAULTS = ["pts", "ptsA", "yds", "ydsA", "third", "give", "take", "sacks"];
+const tspKey = (s) => `${tsp.team.id}|${s.season}|${s.from}-${s.to}`;
+const tspAgg = (s) => tsp.data[tspKey(s)] || null;
+function tspValue(st, d) {
+  if (!d?.games) return null;
+  const avg = tsp.mode === "avg" && d.games > 1;
+  let n = st.v(d);
+  if (st.vs) return n == null ? null : { text: st.disp(d), n: +n.toFixed(1) }; // record W-L
+  if (st.disp) { // segnati/tentati
+    const txt = st.disp(d);
+    if (!txt || n == null) return null;
+    return { text: avg ? txt.split("/").map((x) => spNum((x / d.games).toFixed(1))).join("/") : txt, n: +n.toFixed(1) };
+  }
+  if (n == null || Number.isNaN(n)) return null;
+  if (st.fmt === "time") return { text: `${Math.floor(Math.round(n) / 60)}:${String(Math.round(n) % 60).padStart(2, "0")}`, n: Math.round(n) };
+  if (st.count && avg) n /= d.games;
+  const r = +n.toFixed(1), fixed = (st.count && avg) || st.fmt === "pct" || st.fmt === "dec" || !Number.isInteger(r);
+  return { text: `${st.signed && r > 0 ? "+" : ""}${spNum(fixed ? r.toFixed(1) : String(r))}${st.fmt === "pct" ? "%" : ""}`, n: r };
+}
+async function tspLoadSplit(s) {
+  const key = tspKey(s), id = tsp.team.id;
+  if (tsp.data[key]) return;
+  const per = `w${s.from}-${s.to}`;
+  const games = (await tcLastGames(id, s.season, per)).filter((e) => e.result);
+  const pool = games.length ? await tcAddOpponents(await tcPeriodData(per, [id], s.season), s.season, per) : {};
+  const c = (x) => games.filter((e) => e.result === x).length;
+  tsp.data[key] = {
+    own: {}, opp: {}, ...pool[id], games: games.length, record: games.length ? `${c("W")}-${c("L")}${c("T") ? `-${c("T")}` : ""}` : "",
+    lastEvent: games[0] ? { ...games[0], atVs: games[0].home ? "vs" : "@" } : null,
+  };
+}
+/** Periodi proposti: le week già giocate divise a metà; il terzo è l'intera stagione. */
+async function tspDefaultSplits() {
+  const y = tsp.season, last = (await tcLastGames(tsp.team.id, y, "season"))[0]?.week || WEEKS_MAX;
+  const half = Math.max(1, Math.floor(last / 2));
+  tsp.splits = [{ season: y, from: 1, to: half }, { season: y, from: Math.min(half + 1, WEEKS_MAX), to: Math.max(last, half + 1) }, { season: y, from: 1, to: WEEKS_MAX }];
+}
+const tspAvailable = () => TSP_STATS.filter((st) => tsp.splits.slice(0, tsp.nSplits).some((s) => tspValue(st, tspAgg(s)) != null));
+function tspRenderStatSelects() {
+  const keys = new Set(tspAvailable().map((st) => st.key));
+  // voce non disponibile nei periodi scelti: si prende la prima libera
+  tsp.stats = tsp.stats.map((k) => (keys.has(k) ? k : [...keys].find((x) => !tsp.stats.includes(x)) || k));
+  const opts = TC_STATS.map(([g, list]) => [g, list.filter((st) => keys.has(st.key))]).filter(([, l]) => l.length)
+    .map(([g, l]) => `<optgroup label="${g}">${l.map((st) => `<option value="${st.key}">${esc(tspLabel(st))}</option>`).join("")}</optgroup>`).join("");
+  tspEls.stats.forEach((sel, i) => { sel.closest(".select-field").hidden = i >= tsp.nStats; sel.innerHTML = opts; sel.value = tsp.stats[i] || ""; });
+}
+function tspRenderControls() {
+  tspEls.splits.forEach((el, i) => {
+    el.wrap.hidden = i >= tsp.nSplits;
+    if (!el.season.options.length) el.season.innerHTML = seasonOptions();
+    el.season.value = String(tsp.splits[i].season);
+    setRange(el.from, el.to, `w${tsp.splits[i].from}-${tsp.splits[i].to}`);
+  });
+  tspEls.highlight.closest(".select-field").hidden = tsp.nSplits === 1;
+  tspRenderStatSelects();
+}
+let tspSeq = 0;
+/** newTeam: squadra o stagione cambiata → periodi proposti e immagini del roster da rifare. */
+async function tspRefresh({ newTeam = false } = {}) {
+  const seq = ++tspSeq;
+  try {
+    status.textContent = "Carico le partite della squadra…";
+    if (newTeam) {
+      tsp.loaded = false;
+      const info = await teamInSeason(tsp.team, tsp.season);
+      let groups = [];
+      try { ({ groups } = await seasonRosterGroups(tsp.team.id, tsp.season)); } catch { /* senza roster: resta il logo */ }
+      if (seq !== tspSeq) return;
+      tsp.teamInfo = info;
+      tsp.image = "logo";
+      tspEls.image.innerHTML = `<option value="logo">Logo squadra</option>${groups.map((g) => `<optgroup label="${esc(g.label)}">${g.players.map((p) => `<option value="${p.id}">${esc(p.name)}${p.pos ? ` · ${esc(p.pos)}` : ""}</option>`).join("")}</optgroup>`).join("")}`;
+      await tspDefaultSplits();
+      if (seq !== tspSeq) return;
+    }
+    for (const s of tsp.splits.slice(0, tsp.nSplits)) await tspLoadSplit(s);
+    if (seq !== tspSeq) return;
+    if (!tsp.stats.length) tsp.stats = TSP_DEFAULTS.slice();
+    tsp.loaded = true;
+    tspRenderControls();
+    renderAll();
+    status.textContent = `Statistiche ESPN regular season · ${tsp.team.name} · ${tsp.splits.slice(0, tsp.nSplits).map((s) => `W${s.from}-${s.to} ${s.season}: ${tspAgg(s)?.games || 0} partite`).join(" · ")}`;
+  } catch (err) {
+    console.error(err);
+    if (seq === tspSeq) status.textContent = "Non riesco a caricare le partite della squadra: riprova.";
+  }
+}
+async function loadTeamSplit() {
+  try {
+    if (!teamList.length) teamList = (await getTeams()).data.slice().sort((a, b) => a.name.localeCompare(b.name));
+    if (!tspEls.team.options.length) tspEls.team.innerHTML = teamList.map((t) => `<option value="${t.id}">${esc(t.name)}</option>`).join("");
+    if (!tspEls.season.options.length) tspEls.season.innerHTML = seasonOptions();
+    tsp.team ||= teamList.find((t) => t.abbr === "NYG") || teamList[0];
+    tsp.season ||= curSeason();
+    tspEls.team.value = tsp.team.id;
+    tspEls.season.value = String(tsp.season);
+    await tspRefresh({ newTeam: !tsp.loaded });
+  } catch (err) {
+    console.error(err);
+    status.textContent = "Non riesco a caricare il confronto stat team: riprova.";
+  }
+}
+tspEls.season.addEventListener("change", () => { tsp.season = Number(tspEls.season.value); tspRefresh({ newTeam: true }); });
+tspEls.team.addEventListener("change", () => { tsp.team = teamList.find((t) => t.id === tspEls.team.value); tspRefresh({ newTeam: true }); });
+tspEls.image.addEventListener("change", () => { tsp.image = tspEls.image.value; renderAll(); });
+tspEls.nSplits.addEventListener("change", () => { tsp.nSplits = Number(tspEls.nSplits.value); tspRefresh(); });
+tspEls.nStats.addEventListener("change", () => { tsp.nStats = Number(tspEls.nStats.value); tspRenderStatSelects(); renderAll(); });
+tspEls.mode.addEventListener("change", () => { tsp.mode = tspEls.mode.value; renderAll(); });
+tspEls.highlight.addEventListener("change", () => { tsp.highlight = tspEls.highlight.value; renderAll(); });
+tspEls.stats.forEach((sel, i) => sel.addEventListener("change", () => { tsp.stats[i] = sel.value; renderAll(); }));
+tspEls.splits.forEach((el, i) => {
+  el.season.addEventListener("change", () => { tsp.splits[i].season = Number(el.season.value); tspRefresh(); });
+  [el.from, el.to].forEach((sel) => sel.addEventListener("change", () => {
+    Object.assign(tsp.splits[i], periodWeeks(readRange(el.from, el.to)) || { from: 1, to: WEEKS_MAX });
+    tspRefresh();
+  }));
+});
+spPhotoControls(tsp, tspEls);
+
+function renderTeamSplitStage(stage) {
+  const t = tsp.teamInfo || tsp.team, aggs = tsp.splits.slice(0, tsp.nSplits).map(tspAgg);
+  if (!t || aggs.some((a) => !a)) return; // dati in arrivo: si ridisegna a fine caricamento
+  const box = 430, P = SP.panel; // logo al centro della parte visibile del pannello
+  drawSplitStage(stage, tsp, {
+    solid: true, // pannello di un solo colore: niente fascia scura in alto né striscia del colore secondario
+    t, aggs, name: (t.nickname || t.name || "").toUpperCase(), teamLine: (t.name || "").toUpperCase(),
+    image: tsp.image === "logo"
+      ? `<img class="g-logo" crossorigin="anonymous" src="${teamLogoUrl(t, 500, true)}" alt="" style="left:${282 - box / 2}px;top:${P.band + (stage.H - P.band) / 2 - box / 2 - 20}px;width:${box}px;height:${box}px">`
+      : spHeadshot(stage.H, tsp.image),
+    rows: tsp.stats.slice(0, tsp.nStats).map((k) => TSP_STATS.find((s) => s.key === k)).filter(Boolean)
+      .map((st) => ({ label: tspLabel(st), low: st.better === "low", flat: !st.better, vals: aggs.map((a) => tspValue(st, a)) })),
+  });
+}
+document.getElementById("dl-teamsplit").addEventListener("click", () => {
+  if (!tsp.loaded) return;
+  exportPng(stages.teamsplit, `5dwn-confronto-stat-team-${tsp.team.abbr.toLowerCase()}-${tsp.splits.slice(0, tsp.nSplits).map((s) => `${s.season}w${s.from}-${s.to}`).join("-vs-")}.png`);
 });
 
 // ---------------------------------------------------------------------------- template Palmares carriera
@@ -5895,7 +6069,7 @@ function renderSelect() {
 function syncUrl() {
   const url = new URL(location.href);
   url.searchParams.set("w", selectedKey);
-  url.searchParams.set("t", { results: "risultati", standings: "classifiche", game: "partita", player: "giocatore", team: "squadra", compare: "confronto", tcompare: "confronto-squadre", statsplit: "confronto-stat", playoff: "playoff-picture", free: "grafica-libera", multisched: "calendari-confronto", tiers: "tiers", draft: "ordine-draft", tag: "tag-risultato", career: "palmares" }[tpl] || "calendario");
+  url.searchParams.set("t", { results: "risultati", standings: "classifiche", game: "partita", player: "giocatore", team: "squadra", compare: "confronto", tcompare: "confronto-squadre", statsplit: "confronto-stat", teamsplit: "confronto-stat-team", playoff: "playoff-picture", free: "grafica-libera", multisched: "calendari-confronto", tiers: "tiers", draft: "ordine-draft", tag: "tag-risultato", career: "palmares" }[tpl] || "calendario");
   if ((isGameLike() || tpl === "tag") && selectedGame) url.searchParams.set("g", selectedGame);
   else url.searchParams.delete("g");
   if (tpl === "player" && playerSel) url.searchParams.set("p", playerSel.id);
@@ -5967,6 +6141,7 @@ async function loadWeek() {
   if (tpl === "team") return loadTeamSchedule();
   if (tpl === "compare") return loadCompare();
   if (tpl === "statsplit") return loadStatSplit();
+  if (tpl === "teamsplit") return loadTeamSplit();
   if (tpl === "career") return loadCareer();
   if (tpl === "playoff") return loadPlayoff();
   if (tpl === "draft") return loadDraft();
