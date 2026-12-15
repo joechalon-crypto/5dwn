@@ -300,7 +300,7 @@ da URL/file. Titolo = nome (sostituibile), sottotitolo automatico "WEEK 1/3 vs W
 
 **Confronto stat team** (`?t=confronto-stat-team`): stessa grafica, per una squadra in 1, 2 o 3 periodi (proposti: le week
 giocate divise a metà). Statistiche del Confronto squadre (attacco, difesa, special teams, calendario) sommate partita per
-partita; sotto ogni periodo partite e record. Pannello in tinta unita (senza fascia scura né striscia): logo della squadra, un giocatore del roster oppure foto da URL/file.
+partita; sotto ogni periodo partite e record. Pannello in tinta unita (senza fascia scura in alto) con striscia curva del colore secondario: logo della squadra, un giocatore del roster oppure foto da URL/file.
 
 **Template 8 — Confronto squadre** (riferimento "NFL Team Comparison", solo 16:9): voce
 **Confronto squadre**. 2, 3 o 4 squadre (con 4 card più strette: logo, colonne e rank compattati), 5-7 statistiche scelte da tendine divise in

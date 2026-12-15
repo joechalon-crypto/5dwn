@@ -5,8 +5,8 @@
 // "NFL Calendar-selection (1).png" (riportato a 1920×1080).
 // ============================================================================
 
-import { renderChrome, loading, showError, esc, espnImg, weekLabel, weekRange, tvItalia, dayKey } from "../ui.js?v=202612151503";
-import { getScoreboard, getWeek, getStandings, getSummary, getPlayerMedia, getWebPhotos, getTeams, getSchedule, getRoster, getGamelog, getAthleteRanking, getTeamSeason, getQualified, getEventTeamStats, getSeasonPlayers, getTeamHistory, getTeamStaff, getWikiPhoto, setCurrentSeason, currentWeekIndex, getAthlete, getCareerStats, getWikiCareer, searchPlayers, searchWikiPlayers, getCareerLeaders } from "../api.js?v=202612151503";
+import { renderChrome, loading, showError, esc, espnImg, weekLabel, weekRange, tvItalia, dayKey } from "../ui.js?v=202612151504";
+import { getScoreboard, getWeek, getStandings, getSummary, getPlayerMedia, getWebPhotos, getTeams, getSchedule, getRoster, getGamelog, getAthleteRanking, getTeamSeason, getQualified, getEventTeamStats, getSeasonPlayers, getTeamHistory, getTeamStaff, getWikiPhoto, setCurrentSeason, currentWeekIndex, getAthlete, getCareerStats, getWikiCareer, searchPlayers, searchWikiPlayers, getCareerLeaders } from "../api.js?v=202612151504";
 
 renderChrome("");
 
@@ -4089,12 +4089,12 @@ const spHeadshot = (H, id) => `<div class="g-clip" style="position:absolute;over
         <img class="g-logo" crossorigin="anonymous" src="https://a.espncdn.com/i/headshots/nfl/players/full/${id}.png" alt="" onerror="this.remove()" style="left:-150px;top:${H - SP.panel.band - 640}px;width:${640 * (600 / 436)}px;height:640px"></div>`;
 /**
  * Grafica "split" (giocatore o squadra): S = stato del template (split, modalità, evidenziazione, foto scelta);
- * v = { t: squadra, aggs: dati di ogni split, name, teamLine, image: immagine automatica del pannello, solid: pannello in tinta unita, rows: [{label, low, flat, vals}] }.
+ * v = { t: squadra, aggs: dati di ogni split, name, teamLine, image: immagine automatica del pannello, solid: pannello senza fascia scura in alto, rows: [{label, low, flat, vals}] }.
  */
 function drawSplitStage(stage, S, v) {
   const { W, H, root } = stage;
   const { t, aggs } = v;
-  const col = cellColor(t), alt = v.solid ? col : t.alt && !/^#?f{3,6}$/i.test(t.alt) ? t.alt : "#c8102e";
+  const col = cellColor(t), alt = t.alt && !/^#?f{3,6}$/i.test(t.alt) ? t.alt : "#c8102e";
   const P = SP.panel, n = S.nSplits, splits = S.splits.slice(0, n);
   const multiSeason = new Set(splits.map((s) => s.season)).size > 1;
   // sfondo: chiaro del sito + pannello squadra a sinistra (bordo curvo) + ombra della tabella
@@ -4320,10 +4320,10 @@ function renderTeamSplitStage(stage) {
   if (!t || aggs.some((a) => !a)) return; // dati in arrivo: si ridisegna a fine caricamento
   const box = 430, P = SP.panel; // logo al centro della parte visibile del pannello
   drawSplitStage(stage, tsp, {
-    solid: true, // pannello di un solo colore: niente fascia scura in alto né striscia del colore secondario
+    solid: true, // pannello di un solo colore (niente fascia scura in alto) con la striscia curva a contorno
     t, aggs, name: (t.nickname || t.name || "").toUpperCase(), teamLine: (t.name || "").toUpperCase(),
     image: tsp.image === "logo"
-      ? `<img class="g-logo" crossorigin="anonymous" src="${teamLogoUrl(t, 500, true)}" alt="" style="left:${282 - box / 2}px;top:${P.band + (stage.H - P.band) / 2 - box / 2 - 20}px;width:${box}px;height:${box}px">`
+      ? `<img class="g-logo" crossorigin="anonymous" src="${teamLogoUrl(t, 500, true)}" alt="" style="left:${264 - box / 2}px;top:${P.band + (stage.H - P.band) / 2 - box / 2 - 20}px;width:${box}px;height:${box}px">`
       : spHeadshot(stage.H, tsp.image),
     rows: tsp.stats.slice(0, tsp.nStats).map((k) => TSP_STATS.find((s) => s.key === k)).filter(Boolean)
       .map((st) => ({ label: tspLabel(st), low: st.better === "low", flat: !st.better, vals: aggs.map((a) => tspValue(st, a)) })),
