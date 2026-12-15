@@ -5,8 +5,8 @@
 // "NFL Calendar-selection (1).png" (riportato a 1920×1080).
 // ============================================================================
 
-import { renderChrome, loading, showError, esc, espnImg, weekLabel, weekRange, tvItalia, dayKey } from "../ui.js?v=202612151431";
-import { getScoreboard, getWeek, getStandings, getSummary, getPlayerMedia, getWebPhotos, getTeams, getSchedule, getRoster, getGamelog, getAthleteRanking, getTeamSeason, getQualified, getEventTeamStats, getSeasonPlayers, getTeamHistory, getTeamStaff, getWikiPhoto, setCurrentSeason, currentWeekIndex, getAthlete, getCareerStats, getWikiCareer, searchPlayers, searchWikiPlayers, getCareerLeaders } from "../api.js?v=202612151431";
+import { renderChrome, loading, showError, esc, espnImg, weekLabel, weekRange, tvItalia, dayKey } from "../ui.js?v=202612151435";
+import { getScoreboard, getWeek, getStandings, getSummary, getPlayerMedia, getWebPhotos, getTeams, getSchedule, getRoster, getGamelog, getAthleteRanking, getTeamSeason, getQualified, getEventTeamStats, getSeasonPlayers, getTeamHistory, getTeamStaff, getWikiPhoto, setCurrentSeason, currentWeekIndex, getAthlete, getCareerStats, getWikiCareer, searchPlayers, searchWikiPlayers, getCareerLeaders } from "../api.js?v=202612151435";
 
 renderChrome("");
 
@@ -2530,6 +2530,12 @@ const passerRating = (c, att, y, td, it) => {
   return ((cl((c / att - 0.3) * 5) + cl((y / att - 3) * 0.25) + cl((td / att) * 20) + cl(2.375 - (it / att) * 25)) / 6) * 100;
 };
 const fracDisp = (m, a) => (d) => (d.own[a] != null ? `${d.own[m] ?? 0}/${d.own[a]}` : null);
+const recGames = ([w, l, t]) => w + l + t;
+const vsRec = (key, label, k) => ({
+  key, label, better: "high", vs: k,
+  v: (d) => { const r = d.vs?.[k]; return r && recGames(r) ? ((r[0] + r[2] / 2) / recGames(r)) * 100 : null; },
+  disp: (d) => { const r = d?.vs?.[k]; return r ? `${r[0]}-${r[1]}${r[2] ? `-${r[2]}` : ""}` : null; }, // "0-0": nessuna partita di quel tipo
+});
 // count: convertibile a partita · better: direzione del rank (null = nessun rank) · fmt: int | dec | pct | time
 const TC_STATS = [
   ["ATTACCO", [
@@ -2629,8 +2635,16 @@ const TC_STATS = [
     { key: "prFc", label: "FAIR CATCH", v: O("returning.puntReturnFairCatches"), count: true, better: null },
   ]],
   ["CALENDARIO", [
-    // % di vittorie complessiva degli avversari affrontati nel periodo (1° = calendario più difficile): vedi tcAddSos
+    // % di vittorie complessiva degli avversari affrontati nel periodo (1° = calendario più difficile): vedi tcAddOpponents
     { key: "sos", label: "STRENGTH OF SCHEDULE", v: (d) => d.sos ?? null, fmt: "pct", better: "high" },
+    // record W-L(-T) del periodo contro un tipo di avversario o di partita; rank sulla % di vittorie
+    vsRec("vsPos", "VS RECORD POSITIVO", "pos"),
+    { key: "winPos", label: "VITTORIE VS RECORD POSITIVO", v: (d) => d.vs?.pos?.[0] ?? null, better: "high" },
+    { key: "gmPos", label: "PARTITE VS RECORD POSITIVO", v: (d) => (d.vs?.pos ? recGames(d.vs.pos) : null), better: "high" },
+    vsRec("vsNeg", "VS RECORD NEGATIVO", "neg"),
+    vsRec("vsClose", "RECORD CON SCARTO MAX 8 PUNTI", "close"),
+    vsRec("vsHome", "RECORD IN CASA", "home"),
+    vsRec("vsAway", "RECORD IN TRASFERTA", "away"),
   ]],
 ];
 // Ogni conteggio compare due volte nella lista: totale ("PUNTI SEGNATI") e a partita ("PUNTI SEGNATI/PARTITA").
@@ -2732,6 +2746,7 @@ const tcLabel = (st) => st.label;
 /** La statistica esiste nella stagione del box? No se nessuna squadra di quell'anno ha il dato, o se in una
  * stagione conclusa vale 0 per tutte (campo non tracciato). In quel caso la riga si nasconde. */
 function tcFieldExists(st, i) {
+  if (st.vs) return Object.values(tc.pools[i] || {}).some((d) => d.vs?.[st.vs]); // anche "0-0" è un dato
   const vals = Object.values(tc.pools[i] || {}).map((d) => tcNum(st, d)).filter((v) => v != null);
   if (!vals.length) return false;
   return seasonArg(tc.seasons[i] || curSeason()) ? vals.some((v) => v !== 0) : true;
@@ -2786,7 +2801,7 @@ async function loadTCompare() {
         const ids = tc.show === "value" ? mine : teamList.map((t) => t.id);
         pool = await tcPeriodData(per, ids, season);
       }
-      pool = await tcAddSos(pool, season, per);
+      pool = await tcAddOpponents(pool, season, per);
       group.forEach((b) => { tc.pools[b.i] = pool; tc.box[b.i] = pool[b.id]; });
     }
     tc.data = tc.pools[0] || {};
@@ -2897,11 +2912,11 @@ async function tcLastGames(id, season = curSeason(), period = tc.period) {
   return pickPeriod(ev, period, (e) => e.week);
 }
 /**
- * Strength of schedule affrontato: somma dei record stagionali (a oggi) degli avversari già incontrati nel periodo,
+ * Dati che dipendono dagli avversari: record per tipo di partita (vs) e strength of schedule affrontato, cioè somma dei record stagionali (a oggi) degli avversari già incontrati nel periodo,
  * in % di vittorie (pareggio = mezza vittoria; chi è stato affrontato due volte conta due volte, come nel dato NFL).
  * Se manca il record di un avversario il valore resta assente, invece di un numero sbagliato.
  */
-async function tcAddSos(pool, season, period) {
+async function tcAddOpponents(pool, season, period) {
   const rec = {}, games = {};
   const queue = teamList.map((t) => t.id);
   await Promise.all(Array.from({ length: 8 }, async () => {
@@ -2916,8 +2931,16 @@ async function tcAddSos(pool, season, period) {
   }));
   return Object.fromEntries(Object.entries(pool).map(([id, d]) => {
     const opps = (games[id] || []).map((e) => rec[e.opp.id]);
-    const n = opps.every(Boolean) ? opps.reduce((a, o) => a + o.n, 0) : 0;
-    return [id, { ...d, sos: n ? (opps.reduce((a, o) => a + o.pts, 0) / n) * 100 : null }];
+    const all = opps.every(Boolean);
+    const tally = (ok) => (games[id] || []).filter(ok).reduce((a, e) => { a["WLT".indexOf(e.result)] += 1; return a; }, [0, 0, 0]);
+    const oppPct = (e) => rec[e.opp.id].pts / rec[e.opp.id].n;
+    // record positivo/negativo: sopra/sotto il 50% di vittorie a oggi (chi è in parità esatta non conta in nessuno dei due)
+    const vs = games[id] && {
+      pos: all ? tally((e) => oppPct(e) > 0.5) : null, neg: all ? tally((e) => oppPct(e) < 0.5) : null,
+      close: tally((e) => Math.abs(e.us - e.them) <= 8), home: tally((e) => e.home), away: tally((e) => !e.home),
+    };
+    const n = all ? opps.reduce((a, o) => a + o.n, 0) : 0;
+    return [id, { ...d, vs, sos: n ? (opps.reduce((a, o) => a + o.pts, 0) / n) * 100 : null }];
   }));
 }
 function tcSumMaps(maps) {

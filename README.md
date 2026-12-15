@@ -310,6 +310,8 @@ espone), nella direzione giusta per ogni statistica (es. punti concessi: meno = 
 colori: top 10 verde, 11-22 grigio, bottom 10 rosso. Titolo e sottotitolo obbligatori.
 **STRENGTH OF SCHEDULE** (gruppo CALENDARIO): % di vittorie complessiva degli avversari affrontati nel
 periodo scelto, con i loro record stagionali a oggi; 1° = calendario più difficile.
+Stesso gruppo: VS RECORD POSITIVO / NEGATIVO (record contro squadre sopra/sotto il 50% a oggi), VITTORIE e
+PARTITE VS RECORD POSITIVO, RECORD CON SCARTO MAX 8 PUNTI, IN CASA, IN TRASFERTA; rank sulla % di vittorie.
 Non disponibili in ESPN: QB hit, safety, goal-to-go %.
 **Squadra anonima** (casella sotto ogni squadra, solo con 2-3 squadre): box in grigio neutro,
 "?" al posto del logo, "SQUADRA / A·B·C" al posto di città e nome, anche nel titolo automatico
