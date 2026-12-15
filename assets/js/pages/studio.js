@@ -5,8 +5,8 @@
 // "NFL Calendar-selection (1).png" (riportato a 1920×1080).
 // ============================================================================
 
-import { renderChrome, loading, showError, esc, espnImg, weekLabel, weekRange, tvItalia, dayKey } from "../ui.js?v=202612151513";
-import { getScoreboard, getWeek, getStandings, getSummary, getPlayerMedia, getWebPhotos, getTeams, getSchedule, getRoster, getGamelog, getAthleteRanking, getTeamSeason, getQualified, getEventTeamStats, getSeasonPlayers, getTeamHistory, getTeamStaff, getWikiPhoto, setCurrentSeason, currentWeekIndex, getAthlete, getCareerStats, getWikiCareer, searchPlayers, searchWikiPlayers, getCareerLeaders } from "../api.js?v=202612151513";
+import { renderChrome, loading, showError, esc, espnImg, weekLabel, weekRange, tvItalia, dayKey } from "../ui.js?v=202612151515";
+import { getScoreboard, getWeek, getStandings, getSummary, getPlayerMedia, getWebPhotos, getTeams, getSchedule, getRoster, getGamelog, getAthleteRanking, getTeamSeason, getQualified, getEventTeamStats, getSeasonPlayers, getTeamHistory, getTeamStaff, getWikiPhoto, setCurrentSeason, currentWeekIndex, getAthlete, getCareerStats, getWikiCareer, searchPlayers, searchWikiPlayers, getCareerLeaders } from "../api.js?v=202612151515";
 
 renderChrome("");
 
@@ -2557,10 +2557,10 @@ const TC_STATS = [
     { key: "ypp", label: "YARD/GIOCATA", v: ratio("rushing.totalYards", "rushing.totalOffensivePlays"), fmt: "dec", better: "high" },
     { key: "ypaO", label: "YARD/TENTATIVO", v: O("passing.yardsPerPassAttempt"), fmt: "dec", better: "high" },
     { key: "ypc", label: "YARD/PORTATA", v: O("rushing.yardsPerRushAttempt"), fmt: "dec", better: "high" },
-    // equilibrio corse/passaggi: descrive lo stile di gioco, quindi senza rank né "migliore"
-    { key: "rushAtt", label: "PORTATE", v: O("rushing.rushingAttempts"), count: true, better: null },
-    { key: "passAtt", label: "PASSAGGI TENTATI", v: O("passing.passingAttempts"), count: true, better: null },
-    { key: "rushPct", label: "CORSE % (SU CORSE + PASSAGGI)", v: (d) => { const r = d.own["rushing.rushingAttempts"], p = d.own["passing.passingAttempts"]; return r != null && p != null && r + p ? (r / (r + p)) * 100 : null; }, fmt: "pct", better: null },
+    // equilibrio corse/passaggi: descrive lo stile di gioco, quindi senza rank; nel Confronto stat team (volume) si evidenzia il valore più alto
+    { key: "rushAtt", label: "PORTATE", v: O("rushing.rushingAttempts"), count: true, better: null, volume: true },
+    { key: "passAtt", label: "PASSAGGI TENTATI", v: O("passing.passingAttempts"), count: true, better: null, volume: true },
+    { key: "rushPct", label: "CORSE % (SU CORSE + PASSAGGI)", v: (d) => { const r = d.own["rushing.rushingAttempts"], p = d.own["passing.passingAttempts"]; return r != null && p != null && r + p ? (r / (r + p)) * 100 : null; }, fmt: "pct", better: null, volume: true },
     { key: "intO", label: "INTERCETTI LANCIATI", v: O("passing.interceptions"), count: true, better: "low" },
     { key: "fd", label: "PRIMI DOWN", v: O("miscellaneous.firstDowns"), count: true, better: "high" },
     { key: "fdPass", label: "PRIMI DOWN SU PASSAGGIO", v: O("miscellaneous.firstDownsPassing"), count: true, better: "high" },
@@ -4331,7 +4331,7 @@ function renderTeamSplitStage(stage) {
       ? `<img class="g-logo" crossorigin="anonymous" src="${teamLogoUrl(t, 500, true)}" alt="" style="left:${264 - box / 2}px;top:${P.band + (stage.H - P.band) / 2 - box / 2 - 20}px;width:${box}px;height:${box}px">`
       : spHeadshot(stage.H, tsp.image),
     rows: tsp.stats.slice(0, tsp.nStats).map((k) => TSP_STATS.find((s) => s.key === k)).filter(Boolean)
-      .map((st) => ({ label: tspLabel(st), low: st.better === "low", flat: !st.better, vals: aggs.map((a) => tspValue(st, a)) })),
+      .map((st) => ({ label: tspLabel(st), low: st.better === "low", flat: !st.better && !st.volume, vals: aggs.map((a) => tspValue(st, a)) })),
   });
 }
 document.getElementById("dl-teamsplit").addEventListener("click", () => {
