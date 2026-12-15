@@ -5,8 +5,8 @@
 // "NFL Calendar-selection (1).png" (riportato a 1920×1080).
 // ============================================================================
 
-import { renderChrome, loading, showError, esc, espnImg, weekLabel, weekRange, tvItalia, dayKey } from "../ui.js?v=202612151504";
-import { getScoreboard, getWeek, getStandings, getSummary, getPlayerMedia, getWebPhotos, getTeams, getSchedule, getRoster, getGamelog, getAthleteRanking, getTeamSeason, getQualified, getEventTeamStats, getSeasonPlayers, getTeamHistory, getTeamStaff, getWikiPhoto, setCurrentSeason, currentWeekIndex, getAthlete, getCareerStats, getWikiCareer, searchPlayers, searchWikiPlayers, getCareerLeaders } from "../api.js?v=202612151504";
+import { renderChrome, loading, showError, esc, espnImg, weekLabel, weekRange, tvItalia, dayKey } from "../ui.js?v=202612151513";
+import { getScoreboard, getWeek, getStandings, getSummary, getPlayerMedia, getWebPhotos, getTeams, getSchedule, getRoster, getGamelog, getAthleteRanking, getTeamSeason, getQualified, getEventTeamStats, getSeasonPlayers, getTeamHistory, getTeamStaff, getWikiPhoto, setCurrentSeason, currentWeekIndex, getAthlete, getCareerStats, getWikiCareer, searchPlayers, searchWikiPlayers, getCareerLeaders } from "../api.js?v=202612151513";
 
 renderChrome("");
 
@@ -2557,6 +2557,11 @@ const TC_STATS = [
     { key: "ypp", label: "YARD/GIOCATA", v: ratio("rushing.totalYards", "rushing.totalOffensivePlays"), fmt: "dec", better: "high" },
     { key: "ypaO", label: "YARD/TENTATIVO", v: O("passing.yardsPerPassAttempt"), fmt: "dec", better: "high" },
     { key: "ypc", label: "YARD/PORTATA", v: O("rushing.yardsPerRushAttempt"), fmt: "dec", better: "high" },
+    // equilibrio corse/passaggi: descrive lo stile di gioco, quindi senza rank né "migliore"
+    { key: "rushAtt", label: "PORTATE", v: O("rushing.rushingAttempts"), count: true, better: null },
+    { key: "passAtt", label: "PASSAGGI TENTATI", v: O("passing.passingAttempts"), count: true, better: null },
+    { key: "rushPct", label: "CORSE % (SU CORSE + PASSAGGI)", v: (d) => { const r = d.own["rushing.rushingAttempts"], p = d.own["passing.passingAttempts"]; return r != null && p != null && r + p ? (r / (r + p)) * 100 : null; }, fmt: "pct", better: null },
+    { key: "intO", label: "INTERCETTI LANCIATI", v: O("passing.interceptions"), count: true, better: "low" },
     { key: "fd", label: "PRIMI DOWN", v: O("miscellaneous.firstDowns"), count: true, better: "high" },
     { key: "fdPass", label: "PRIMI DOWN SU PASSAGGIO", v: O("miscellaneous.firstDownsPassing"), count: true, better: "high" },
     { key: "fdRush", label: "PRIMI DOWN SU CORSA", v: O("miscellaneous.firstDownsRushing"), count: true, better: "high" },
