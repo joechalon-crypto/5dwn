@@ -5,8 +5,8 @@
 // "NFL Calendar-selection (1).png" (riportato a 1920×1080).
 // ============================================================================
 
-import { renderChrome, loading, showError, esc, espnImg, weekLabel, weekRange, tvItalia, dayKey } from "../ui.js?v=202612151435";
-import { getScoreboard, getWeek, getStandings, getSummary, getPlayerMedia, getWebPhotos, getTeams, getSchedule, getRoster, getGamelog, getAthleteRanking, getTeamSeason, getQualified, getEventTeamStats, getSeasonPlayers, getTeamHistory, getTeamStaff, getWikiPhoto, setCurrentSeason, currentWeekIndex, getAthlete, getCareerStats, getWikiCareer, searchPlayers, searchWikiPlayers, getCareerLeaders } from "../api.js?v=202612151435";
+import { renderChrome, loading, showError, esc, espnImg, weekLabel, weekRange, tvItalia, dayKey } from "../ui.js?v=202612151436";
+import { getScoreboard, getWeek, getStandings, getSummary, getPlayerMedia, getWebPhotos, getTeams, getSchedule, getRoster, getGamelog, getAthleteRanking, getTeamSeason, getQualified, getEventTeamStats, getSeasonPlayers, getTeamHistory, getTeamStaff, getWikiPhoto, setCurrentSeason, currentWeekIndex, getAthlete, getCareerStats, getWikiCareer, searchPlayers, searchWikiPlayers, getCareerLeaders } from "../api.js?v=202612151436";
 
 renderChrome("");
 
@@ -2639,10 +2639,10 @@ const TC_STATS = [
     { key: "sos", label: "STRENGTH OF SCHEDULE", v: (d) => d.sos ?? null, fmt: "pct", better: "high" },
     // record W-L(-T) del periodo contro un tipo di avversario o di partita; rank sulla % di vittorie
     vsRec("vsPos", "VS RECORD POSITIVO", "pos"),
-    { key: "winPos", label: "VITTORIE VS RECORD POSITIVO", v: (d) => d.vs?.pos?.[0] ?? null, better: "high" },
-    { key: "gmPos", label: "PARTITE VS RECORD POSITIVO", v: (d) => (d.vs?.pos ? recGames(d.vs.pos) : null), better: "high" },
+    { key: "winPos", label: "VITTORIE VS POSITIVE", v: (d) => d.vs?.pos?.[0] ?? null, better: "high" },
+    { key: "gmPos", label: "PARTITE VS POSITIVE", v: (d) => (d.vs?.pos ? recGames(d.vs.pos) : null), better: "high" },
     vsRec("vsNeg", "VS RECORD NEGATIVO", "neg"),
-    vsRec("vsClose", "RECORD CON SCARTO MAX 8 PUNTI", "close"),
+    vsRec("vsClose", "SCARTO MAX 8 PUNTI", "close"),
     vsRec("vsHome", "RECORD IN CASA", "home"),
     vsRec("vsAway", "RECORD IN TRASFERTA", "away"),
   ]],
