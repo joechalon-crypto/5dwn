@@ -5,8 +5,8 @@
 // "NFL Calendar-selection (1).png" (riportato a 1920×1080).
 // ============================================================================
 
-import { renderChrome, loading, showError, esc, espnImg, weekLabel, weekRange, tvItalia, dayKey } from "../ui.js?v=202612212204";
-import { getScoreboard, getWeek, getStandings, getSummary, getPlayerMedia, getWebPhotos, getTeams, getSchedule, getRoster, getGamelog, getAthleteRanking, getTeamSeason, getQualified, getRankPool, getEventTeamStats, getSeasonPlayers, getTeamHistory, getTeamStaff, getWikiPhoto, setCurrentSeason, currentWeekIndex, getAthlete, getCareerStats, getWikiCareer, searchPlayers, searchWikiPlayers, getCareerLeaders } from "../api.js?v=202612212204";
+import { renderChrome, loading, showError, esc, espnImg, weekLabel, weekRange, tvItalia, dayKey } from "../ui.js?v=202612212333";
+import { getScoreboard, getWeek, getStandings, getSummary, getPlayerMedia, getWebPhotos, getTeams, getSchedule, getRoster, getGamelog, getAthleteRanking, getTeamSeason, getQualified, getRankPool, getEventTeamStats, getSeasonPlayers, getTeamHistory, getTeamStaff, getWikiPhoto, setCurrentSeason, currentWeekIndex, getAthlete, getCareerStats, getWikiCareer, searchPlayers, searchWikiPlayers, getCareerLeaders } from "../api.js?v=202612212333";
 
 renderChrome("");
 
@@ -920,6 +920,7 @@ async function drawStage(stage) {
   canvas.width = W;
   canvas.height = H;
   const c = canvas.getContext("2d");
+  c.imageSmoothingQuality = "high";
   const R = root.getBoundingClientRect();
   const s = R.width / W; // scala dell'anteprima a schermo
   const box = (el) => {
@@ -962,7 +963,7 @@ async function drawStage(stage) {
         oc.fillRect(0, 0, off.width, off.height);
         c.drawImage(off, b.x + (b.w - w) / 2, b.y + (b.h - h) / 2, w, h);
       } else {
-        c.drawImage(el, b.x + (b.w - w) / 2, b.y + (b.h - h) / 2, w, h);
+        c.drawImage(smoothDown(el, w, h), b.x + (b.w - w) / 2, b.y + (b.h - h) / 2, w, h);
       }
       if (clipEl) c.restore();
       c.globalAlpha = 1;
@@ -1053,6 +1054,24 @@ async function pngData(stage) {
 }
 window.__5dwnStudioPng = (which) => pngData(stages[which]); // diagnostica
 
+/**
+ * Immagine ridotta a metà per volta fino alla misura finale: ridotta in un colpo solo (es. foto caricata da
+ * 1000+ px in un box da 320) il canvas la rende seghettata, soprattutto su numeri e bordi netti.
+ */
+function smoothDown(img, w, h) {
+  let src = img, sw = img.naturalWidth || img.width, sh = img.naturalHeight || img.height;
+  if (sw <= w * 2 && sh <= h * 2) return img;
+  while (sw > w * 2 && sh > h * 2) {
+    sw = Math.ceil(sw / 2); sh = Math.ceil(sh / 2);
+    const cv = document.createElement("canvas");
+    cv.width = sw; cv.height = sh;
+    const x = cv.getContext("2d");
+    x.imageSmoothingQuality = "high";
+    x.drawImage(src, 0, 0, sw, sh);
+    src = cv;
+  }
+  return src;
+}
 async function exportPng(stage, name) {
   status.textContent = "Preparo il PNG…";
   try {
