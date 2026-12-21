@@ -6,7 +6,7 @@
 //  - in cache salviamo solo i dati già "snelliti" (non il JSON completo ESPN)
 // ============================================================================
 
-const SITE = "https://site.api.espn.com/apis/site/v2/sports/football/nfl";
+const SITE = "https://site.web.api.espn.com/apis/site/v2/sports/football/nfl";
 const STANDINGS = "https://site.web.api.espn.com/apis/v2/sports/football/nfl/standings";
 const CACHE_PREFIX = "5dwn:v4:";
 const ATHLETE = "https://site.web.api.espn.com/apis/common/v3/sports/football/nfl/athletes";
@@ -869,7 +869,7 @@ export const getWikiCareer = (name, page, opts) => cached(`wcareer:${page || nam
 async function loadPlayerMedia(id) {
   const [ov, fan] = await Promise.allSettled([
     fetchJSON(`${ATHLETE}/${id}/overview`),
-    fetchJSON(`https://site.api.espn.com/apis/fantasy/v2/games/ffl/news/players?playerId=${id}&limit=50`),
+    fetchJSON(`https://site.web.api.espn.com/apis/fantasy/v2/games/ffl/news/players?playerId=${id}&limit=50`),
   ]);
   const items = [...(ov.status === "fulfilled" ? ov.value.news || [] : []), ...(fan.status === "fulfilled" ? fan.value.feed || [] : [])];
   const out = [];

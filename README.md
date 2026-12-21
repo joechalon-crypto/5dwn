@@ -516,10 +516,10 @@ Poi apri http://localhost:8000 nel browser. `Ctrl+C` nel terminale per fermarlo.
 Endpoint ESPN usati (JSON pubblico e gratuito, chiamato direttamente dal browser):
 
 - `site.web.api.espn.com/apis/v2/sports/football/nfl/standings` (+ `?level=3`)
-- `site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard` (+ `?seasontype=&week=&dates=`)
-- `site.api.espn.com/apis/site/v2/sports/football/nfl/groups`
-- `site.api.espn.com/apis/site/v2/sports/football/nfl/teams/{ID}` · `/roster` · `/schedule` (+ `?season=&seasontype=`)
-- `site.api.espn.com/apis/site/v2/sports/football/nfl/summary?event={ID}` — profilo partita:
+- `site.web.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard` (+ `?seasontype=&week=&dates=`)
+- `site.web.api.espn.com/apis/site/v2/sports/football/nfl/groups`
+- `site.web.api.espn.com/apis/site/v2/sports/football/nfl/teams/{ID}` · `/roster` · `/schedule` (+ `?season=&seasontype=`)
+- `site.web.api.espn.com/apis/site/v2/sports/football/nfl/summary?event={ID}` — profilo partita:
   punteggio per quarti, statistiche, box score, scoring plays, forma recente, infortuni
 - `site.web.api.espn.com/apis/common/v3/sports/football/nfl/athletes/{ID}` · `/stats` · `/gamelog`
 
