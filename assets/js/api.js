@@ -1021,6 +1021,24 @@ async function loadQualified(category, sort, season, qualified = true) {
 }
 export const getQualified = (category, sort, opts, season) =>
   cached(`qual:${category}:${sort}${season ? `:${season}` : ""}`, seasonTtl(season, TTL.rankings), () => loadQualified(category, sort, season), opts);
+/**
+ * Candidati ai rank di periodo (Confronto stat player): i primi del ruolo per volume stagionale, anche senza i minimi
+ * ESPN (chi ha giocato poche partite può essere qualificato nel periodo). Difesa: i primi 70 di ogni voce, non solo dei tackle.
+ */
+const RANK_POOLS = {
+  passing: ["offense:passing", ["passing.passingAttempts"], 50],
+  rushing: ["offense:rushing", ["rushing.rushingAttempts"], 80],
+  receiving: ["offense:receiving", ["receiving.receptions"], 110],
+  defense: ["defense:defensive", ["defensive.totalTackles", "defensive.sacks", "defensive.passesDefended", "defensiveinterceptions.interceptions", "general.fumblesForced"], 70],
+};
+export const getRankPool = (pool, season, opts) =>
+  cached(`rkpool:${pool}${season ? `:${season}` : ""}`, seasonTtl(season, TTL.rankings), async () => {
+    const [cat, fields, top] = RANK_POOLS[pool];
+    const all = await loadQualified(cat, fields[0], season, false);
+    const keep = new Map();
+    for (const f of fields) all.filter((q) => q.stats[f] > 0).sort((x, y) => y.stats[f] - x.stats[f]).slice(0, top).forEach((q) => keep.set(q.id, q));
+    return [...keep.values()].map((q) => ({ id: q.id, name: q.name, stats: Object.fromEntries(Object.entries(q.stats).filter(([k]) => /^(general|passing|rushing|receiving|defensive|defensiveinterceptions)\./.test(k))) }));
+  }, opts);
 /** Tutti i giocatori con statistiche in una stagione (passaggi, corse, ricezioni, difesa): per le tendine storiche. */
 export const getSeasonPlayers = (season, opts) =>
   cached(`splayers:${season}`, seasonTtl(season, TTL.rankings), async () => {

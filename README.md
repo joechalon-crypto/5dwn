@@ -302,6 +302,11 @@ da URL/file. Titolo = nome (sostituibile), sottotitolo automatico "WEEK 1/3 vs W
 giocate divise a metà). Statistiche del Confronto squadre (attacco, difesa, special teams, calendario) sommate partita per
 partita; sotto ogni periodo partite e record. Pannello in tinta unita (senza fascia scura in alto) con striscia curva del colore secondario: logo della squadra, un giocatore del roster oppure foto da URL/file.
 
+**Rank nei due Confronti stat** (tendina **Mostra**: solo dato, dato + rank, solo rank). Il rank è calcolato sullo stesso periodo della
+colonna e segue **Valori** (media a partita o totale). Squadra: fra le 32 squadre; portate, passaggi tentati e corse % hanno 1° = valore
+più alto e solo il numero, senza casella colorata. Giocatore: fra i giocatori del ruolo che nel periodo raggiungono i minimi NFL (14 passaggi, 6,25 corse,
+1,875 ricezioni a partita; difesa: metà delle partite), altrimenti "NQ". Kicker: nessun rank.
+
 **Template 8 — Confronto squadre** (riferimento "NFL Team Comparison", solo 16:9): voce
 **Confronto squadre**. 2, 3 o 4 squadre (con 4 card più strette: logo, colonne e rank compattati), 5-7 statistiche scelte da tendine divise in
 ATTACCO / DIFESA / SPECIAL TEAMS (incluse le efficienze yard/giocata, yard/tentativo,

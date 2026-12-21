@@ -1,6 +1,6 @@
-import { renderChrome, loading, showError, staleNotice, teamLogo, teamHref, gameHref, playerHref, espnImg, fmtShort, fmtTime, esc } from "../ui.js?v=202612212108";
-import { getTeams, getTeam, getRoster, getSchedule, getStandings } from "../api.js?v=202612212108";
-import { SQUADRE } from "../../../content/squadre.js?v=202612212108";
+import { renderChrome, loading, showError, staleNotice, teamLogo, teamHref, gameHref, playerHref, espnImg, fmtShort, fmtTime, esc } from "../ui.js?v=202612212204";
+import { getTeams, getTeam, getRoster, getSchedule, getStandings } from "../api.js?v=202612212204";
+import { SQUADRE } from "../../../content/squadre.js?v=202612212204";
 
 renderChrome("squadre");
 
