@@ -320,7 +320,8 @@ colori: top 10 verde, 11-22 grigio, bottom 10 rosso. Titolo e sottotitolo obblig
 **STRENGTH OF SCHEDULE** (gruppo CALENDARIO): % di vittorie complessiva degli avversari affrontati nel
 periodo scelto, con i loro record stagionali a oggi; 1° = calendario più difficile.
 Stesso gruppo: VS RECORD POSITIVO / NEGATIVO (record contro squadre sopra/sotto il 50% a oggi), VITTORIE e
-PARTITE VS POSITIVE, PARTITE DI UN POSSESSO (record nelle partite decise da 8 punti o meno), IN CASA, IN TRASFERTA; rank sulla % di vittorie.
+PARTITE VS POSITIVE, PARTITE DI UN POSSESSO (record nelle partite decise da 8 punti o meno), POINT DIFFERENTIAL 4TH Q
+(punti fatti - subiti nel solo 4° quarto, senza supplementari; dai punteggi per quarto dello scoreboard), IN CASA, IN TRASFERTA; rank sulla % di vittorie.
 Non disponibili in ESPN: QB hit, safety, goal-to-go %.
 **Squadra anonima** (casella sotto ogni squadra, solo con 2-3 squadre): box in grigio neutro,
 "?" al posto del logo, "SQUADRA / A·B·C" al posto di città e nome, anche nel titolo automatico

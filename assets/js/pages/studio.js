@@ -5,8 +5,8 @@
 // "NFL Calendar-selection (1).png" (riportato a 1920×1080).
 // ============================================================================
 
-import { renderChrome, loading, showError, esc, espnImg, weekLabel, weekRange, tvItalia, dayKey } from "../ui.js?v=202612220934";
-import { getScoreboard, getWeek, getStandings, getSummary, getPlayerMedia, getWebPhotos, getTeams, getSchedule, getRoster, getGamelog, getAthleteRanking, getTeamSeason, getQualified, getRankPool, getEventTeamStats, getSeasonPlayers, getTeamHistory, getTeamStaff, getWikiPhoto, setCurrentSeason, currentWeekIndex, getAthlete, getCareerStats, getWikiCareer, searchPlayers, searchWikiPlayers, getCareerLeaders } from "../api.js?v=202612220934";
+import { renderChrome, loading, showError, esc, espnImg, weekLabel, weekRange, tvItalia, dayKey } from "../ui.js?v=202612220950";
+import { getScoreboard, getQ4Week, getWeek, getStandings, getSummary, getPlayerMedia, getWebPhotos, getTeams, getSchedule, getRoster, getGamelog, getAthleteRanking, getTeamSeason, getQualified, getRankPool, getEventTeamStats, getSeasonPlayers, getTeamHistory, getTeamStaff, getWikiPhoto, setCurrentSeason, currentWeekIndex, getAthlete, getCareerStats, getWikiCareer, searchPlayers, searchWikiPlayers, getCareerLeaders } from "../api.js?v=202612220950";
 
 renderChrome("");
 
@@ -2677,6 +2677,8 @@ const TC_STATS = [
     { key: "gmPos", label: "PARTITE VS POSITIVE", v: (d) => (d.vs?.pos ? recGames(d.vs.pos) : null), better: "high" },
     vsRec("vsNeg", "VS RECORD NEGATIVO", "neg"),
     vsRec("vsClose", "PARTITE DI UN POSSESSO", "close"), // decise da 8 punti o meno
+    // punti fatti - subiti nel solo 4° quarto (supplementari esclusi)
+    { key: "q4Diff", label: "POINT DIFFERENTIAL 4TH Q", v: (d) => d.q4 ?? null, count: true, better: "high", signed: true },
     vsRec("vsHome", "RECORD IN CASA", "home"),
     vsRec("vsAway", "RECORD IN TRASFERTA", "away"),
   ]],
@@ -2964,7 +2966,17 @@ async function tcAddOpponents(pool, season, period) {
       } catch { /* calendario non disponibile */ }
     }
   }));
+  // 4° quarto: punteggi per quarto delle sole week giocate nel periodo
+  const q4 = {}, weeks = [...new Set(Object.keys(pool).flatMap((id) => (games[id] || []).map((e) => e.week)))];
+  await Promise.all(Array.from({ length: 6 }, async () => {
+    while (weeks.length) {
+      const w = weeks.shift();
+      try { Object.assign(q4, (await getQ4Week(season, w)).data.games); } catch { /* week non disponibile: dato assente */ }
+    }
+  }));
   return Object.fromEntries(Object.entries(pool).map(([id, d]) => {
+    const q4s = (games[id] || []).map((e) => q4[e.id]?.[id]);
+    const q4Sum = q4s.length && q4s.every((v) => v != null) ? q4s.reduce((a, v) => a + v, 0) : null; // manca una partita: nessun dato
     const opps = (games[id] || []).map((e) => rec[e.opp.id]);
     const all = opps.every(Boolean);
     const tally = (ok) => (games[id] || []).filter(ok).reduce((a, e) => { a["WLT".indexOf(e.result)] += 1; return a; }, [0, 0, 0]);
@@ -2975,7 +2987,7 @@ async function tcAddOpponents(pool, season, period) {
       close: tally((e) => Math.abs(e.us - e.them) <= 8), home: tally((e) => e.home), away: tally((e) => !e.home),
     };
     const n = all ? opps.reduce((a, o) => a + o.n, 0) : 0;
-    return [id, { ...d, vs, sos: n ? (opps.reduce((a, o) => a + o.pts, 0) / n) * 100 : null }];
+    return [id, { ...d, vs, q4: q4Sum, sos: n ? (opps.reduce((a, o) => a + o.pts, 0) / n) * 100 : null }];
   }));
 }
 function tcSumMaps(maps) {
@@ -4302,7 +4314,7 @@ const tspEls = {
 };
 // voci del Confronto squadre, una volta sola (totale o media si sceglie in "Valori"), in minuscolo come nello stat player
 const TSP_STATS = TC_STATS.flatMap(([, list]) => list);
-const tspLabel = (st) => { const l = st.label.toLowerCase().replace(/\btd\b/g, "TD"); return l[0].toUpperCase() + l.slice(1); };
+const tspLabel = (st) => { const l = st.label.toLowerCase().replace(/\btd\b/g, "TD").replace("4th q", "4th Q"); return l[0].toUpperCase() + l.slice(1); };
 const TSP_DEFAULTS = ["pts", "ptsA", "yds", "ydsA", "third", "give", "take", "sacks"];
 const tspKey = (s) => `${tsp.team.id}|${s.season}|${s.from}-${s.to}`;
 const tspAgg = (s) => tsp.data[tspKey(s)] || null;

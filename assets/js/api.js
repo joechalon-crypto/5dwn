@@ -304,6 +304,22 @@ export function getScoreboard({ seasonType, week, year } = {}, opts = {}) {
   const ttl = opts.ttl ?? TTL.scoreboard;
   return cached(key, ttl, () => loadScoreboard(params), opts);
 }
+/**
+ * Differenza punti del solo 4° quarto (supplementari esclusi) per ogni partita di una week di regular season:
+ * { idPartita: { idSquadra: punti fatti - punti subiti } }. Week tutta conclusa: non cambia più, cache lunga.
+ */
+export const getQ4Week = (year, week, opts) =>
+  cached(`q4:${year}:${week}`, (d) => (d.done ? TTL.history : TTL.scoreboard), async () => {
+    const json = await fetchJSON(`${SITE}/scoreboard?seasontype=2&week=${week}&dates=${year}`);
+    const evs = json.events || [], games = {};
+    for (const ev of evs) {
+      const comp = ev.competitions?.[0] || {}, cs = comp.competitors || [];
+      if ((ev.status || comp.status)?.type?.state !== "post" || cs.length !== 2) continue;
+      const [a, b] = cs.map((c) => { const q = (c.linescores || []).find((l, i) => (l.period ?? i + 1) === 4); return q ? Number(q.value ?? q.displayValue) : NaN; });
+      if (Number.isFinite(a) && Number.isFinite(b)) games[ev.id] = { [cs[0].team.id]: a - b, [cs[1].team.id]: b - a };
+    }
+    return { done: evs.length > 0 && evs.every((ev) => (ev.status || ev.competitions?.[0]?.status)?.type?.state === "post"), games };
+  }, opts);
 
 // ---------------------------------------------------------------------------
 
