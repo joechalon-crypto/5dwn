@@ -5,8 +5,8 @@
 // "NFL Calendar-selection (1).png" (riportato a 1920×1080).
 // ============================================================================
 
-import { renderChrome, loading, showError, esc, espnImg, weekLabel, weekRange, tvItalia, dayKey } from "../ui.js?v=202612212333";
-import { getScoreboard, getWeek, getStandings, getSummary, getPlayerMedia, getWebPhotos, getTeams, getSchedule, getRoster, getGamelog, getAthleteRanking, getTeamSeason, getQualified, getRankPool, getEventTeamStats, getSeasonPlayers, getTeamHistory, getTeamStaff, getWikiPhoto, setCurrentSeason, currentWeekIndex, getAthlete, getCareerStats, getWikiCareer, searchPlayers, searchWikiPlayers, getCareerLeaders } from "../api.js?v=202612212333";
+import { renderChrome, loading, showError, esc, espnImg, weekLabel, weekRange, tvItalia, dayKey } from "../ui.js?v=202612220934";
+import { getScoreboard, getWeek, getStandings, getSummary, getPlayerMedia, getWebPhotos, getTeams, getSchedule, getRoster, getGamelog, getAthleteRanking, getTeamSeason, getQualified, getRankPool, getEventTeamStats, getSeasonPlayers, getTeamHistory, getTeamStaff, getWikiPhoto, setCurrentSeason, currentWeekIndex, getAthlete, getCareerStats, getWikiCareer, searchPlayers, searchWikiPlayers, getCareerLeaders } from "../api.js?v=202612220934";
 
 renderChrome("");
 
@@ -2676,7 +2676,7 @@ const TC_STATS = [
     { key: "winPos", label: "VITTORIE VS POSITIVE", v: (d) => d.vs?.pos?.[0] ?? null, better: "high" },
     { key: "gmPos", label: "PARTITE VS POSITIVE", v: (d) => (d.vs?.pos ? recGames(d.vs.pos) : null), better: "high" },
     vsRec("vsNeg", "VS RECORD NEGATIVO", "neg"),
-    vsRec("vsClose", "SCARTO MAX 8 PUNTI", "close"),
+    vsRec("vsClose", "PARTITE DI UN POSSESSO", "close"), // decise da 8 punti o meno
     vsRec("vsHome", "RECORD IN CASA", "home"),
     vsRec("vsAway", "RECORD IN TRASFERTA", "away"),
   ]],
