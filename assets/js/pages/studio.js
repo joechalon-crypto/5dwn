@@ -5,8 +5,8 @@
 // "NFL Calendar-selection (1).png" (riportato a 1920×1080).
 // ============================================================================
 
-import { renderChrome, loading, showError, esc, espnImg, weekLabel, weekRange, tvItalia, dayKey } from "../ui.js?v=202612220950";
-import { getScoreboard, getQ4Week, getWeek, getStandings, getSummary, getPlayerMedia, getWebPhotos, getTeams, getSchedule, getRoster, getGamelog, getAthleteRanking, getTeamSeason, getQualified, getRankPool, getEventTeamStats, getSeasonPlayers, getTeamHistory, getTeamStaff, getWikiPhoto, setCurrentSeason, currentWeekIndex, getAthlete, getCareerStats, getWikiCareer, searchPlayers, searchWikiPlayers, getCareerLeaders } from "../api.js?v=202612220950";
+import { renderChrome, loading, showError, esc, espnImg, weekLabel, weekRange, tvItalia, dayKey } from "../ui.js?v=202612221007";
+import { getScoreboard, getQ4Week, getWeek, getStandings, getSummary, getPlayerMedia, getWebPhotos, getTeams, getSchedule, getRoster, getGamelog, getQuarterSplits, getAthleteRanking, getTeamSeason, getQualified, getRankPool, getEventTeamStats, getSeasonPlayers, getTeamHistory, getTeamStaff, getWikiPhoto, setCurrentSeason, currentWeekIndex, getAthlete, getCareerStats, getWikiCareer, searchPlayers, searchWikiPlayers, getCareerLeaders } from "../api.js?v=202612221007";
 
 renderChrome("");
 
@@ -1135,7 +1135,7 @@ document.getElementById("dl-compare").addEventListener("click", () => {
     return;
   }
   const slug = cmp.slots.slice(0, cmp.nPlayers).map((sl) => `${(sl.anon ? "anonimo" : sl.player?.last || sl.player?.name || "").toLowerCase().normalize("NFD").replace(/[^a-z0-9]+/g, "-")}-${sl.season || sb.season.year}`).join("-vs-");
-  exportPng(stages.compare, `5dwn-confronto-${slug}.png`);
+  exportPng(stages.compare, `5dwn-confronto-${slug}${cmp.quarter ? `-${cmp.quarter}q` : ""}.png`);
 });
 document.getElementById("dl-team").addEventListener("click", () => {
   if (!teamSched) return;
@@ -3376,7 +3376,7 @@ const CMP_DEFAULTS = {
   DEF: ["tackles.totalTackles", "tackles.soloTackles", "tackles.sacks", "tackles.stuffs", "interceptions.interceptions", "interceptions.passesDefended", "fumbles.fumblesForced"],
 };
 const posGroup = (pos) => (pos === "K" || pos === "PK" ? "K" : pos === "QB" ? "QB" : ["RB", "FB"].includes(pos) ? "RB" : ["WR", "TE"].includes(pos) ? "WR" : "DEF");
-const cmp = { period: "season", nPlayers: 3, nStats: 5, show: "both", slots: [{}, {}, {}], stats: [], note: "", loaded: false };
+const cmp = { period: "season", quarter: "", swapped: {}, nPlayers: 3, nStats: 5, show: "both", slots: [{}, {}, {}], stats: [], note: "", loaded: false };
 
 // ---- stagioni storiche (Confronto giocatori / squadre): ogni box ha la sua stagione
 const curSeason = () => Number(sb.season.year);
@@ -3418,7 +3418,7 @@ function cmpFieldExists(st, y) {
   const vals = pools.flat().map((q) => cmpNum(st, seasonAgg(q.stats))).filter((v) => v != null);
   if (vals.length) return past ? vals.some((v) => v !== 0) : true;
   // campo assente nelle statistiche stagionali ESPN (es. stuff): decide il gamelog dei giocatori di quella stagione
-  return cmp.slots.slice(0, cmp.nPlayers).some((sl) => (sl.season || curSeason()) === y && (() => { const v = cmpNum(st, sl.agg); return v != null && (!past || v !== 0); })());
+  return cmp.slots.slice(0, cmp.nPlayers).some((sl) => (sl.season || curSeason()) === y && (() => { const v = cmpNum(st, cmpAgg(sl)); return v != null && (!past || v !== 0); })());
 }
 const cmpSeasons = () => [...new Set(cmp.slots.slice(0, cmp.nPlayers).map((sl) => sl.season || curSeason()))];
 const cmpExistsAll = (st) => cmpSeasons().every((y) => cmpFieldExists(st, y));
@@ -3470,6 +3470,13 @@ async function ensureRankData(withLogs = true) {
       cmpRankData.qualified[k] = qualifyPool(p, cmpRankData.raw[k]);
     }
   }
+  if (cmp.quarter) {
+    if (!withLogs) return;
+    const q = cmp.quarter;
+    await cmpLoadQuarters(seasons.flatMap((y) => pools.flatMap((p) => cmpQPool(y, p).map((x) => `${y}|${x.id}`))),
+      (d, tot) => { if (d % 10 === 0 && cmp.quarter === q) status.textContent = `Calcolo i rank NFL nel ${q}° quarto: ${d}/${tot} giocatori…`; });
+    return;
+  }
   if (!withLogs || cmp.slots.slice(0, cmp.nPlayers).every((sl) => cmpPer(sl) === "season")) return;
   const ids = [...new Set(seasons.flatMap((y) => pools.flatMap((p) => cmpRankData.qualified[`${y}|${p}`].slice(0, POOL_LAST_N).map((q) => `${y}|${q.id}`))))].filter((k) => !(k in cmpRankData.logs));
   let done = 0;
@@ -3497,11 +3504,11 @@ function cmpRank(st, sl) {
   const members = new Map();
   for (const p of pools) {
     const list = cmpRankData.qualified[`${y}|${p}`];
-    (per === "season" ? list : list.slice(0, POOL_LAST_N)).forEach((q) => members.set(q.id, q));
+    (cmp.quarter ? cmpQPool(y, p) : per === "season" ? list : list.slice(0, POOL_LAST_N)).forEach((q) => members.set(q.id, q));
   }
   const pid = String(sl.player?.id);
   if (!members.has(pid)) return { nq: true };
-  const aggOf = (q) => (per === "season" ? seasonAgg(q.stats) : cmpRankData.logs[`${y}|${q.id}`] ? aggregateGamelog(cmpRankData.logs[`${y}|${q.id}`], per) : null);
+  const aggOf = (q) => (cmp.quarter ? cmpQAgg(y, q.id, q.stats["general.gamesPlayed"] || 0) : per === "season" ? seasonAgg(q.stats) : cmpRankData.logs[`${y}|${q.id}`] ? aggregateGamelog(cmpRankData.logs[`${y}|${q.id}`], per) : null);
   const vals = [...members.values()].map((q) => ({ id: q.id, v: cmpNum(st, q.id === pid && per !== "season" ? sl.agg : aggOf(q)) })).filter((x) => x.v != null);
   const mine = vals.find((x) => x.id === pid)?.v;
   if (mine == null) return null;
@@ -3513,6 +3520,12 @@ let cmpRefreshSeq = 0;
 async function cmpRefresh() {
   const seq = ++cmpRefreshSeq; // conta solo l'ultimo aggiornamento (cambi rapidi di stagione/giocatore)
   try {
+    if (cmp.quarter) {
+      status.textContent = `Carico le statistiche del ${cmp.quarter}° quarto…`;
+      await cmpLoadQuarters(cmp.slots.filter((sl) => sl.player).map((sl) => `${sl.season || curSeason()}|${sl.player.id}`));
+      if (seq !== cmpRefreshSeq) return;
+    }
+    cmpSwapStats();
     status.textContent = cmp.show !== "value" ? "Calcolo i rank NFL…" : "Carico i dati della stagione…";
     await ensureRankData(cmp.show !== "value");
   } catch (err) { console.warn("rank", err); }
@@ -3521,7 +3534,50 @@ async function cmpRefresh() {
   renderAll();
   cmpStatus();
 }
-const cmpPer = (sl) => boxPeriod(cmp.period, sl.range);
+const cmpPer = (sl) => (cmp.quarter ? "season" : boxPeriod(cmp.period, sl.range)); // gli split per quarto ESPN sono solo dell'intera stagione
+// ---- "Quarto": stesse statistiche, solo nel quarto scelto
+const cmpQData = {}; // "stagione|id" → { 1..4: statistiche } (null: non disponibile)
+/** Giocatori su cui calcolare il rank: i primi 100 qualificati; difesa: i primi 70 di ogni voce, così i pass rusher (pochi tackle) ci sono. */
+function cmpQPool(y, p) {
+  const list = cmpRankData.qualified[`${y}|${p}`];
+  if (p !== "defense") return list.slice(0, 100);
+  const keep = new Set();
+  for (const f of ["defensive.totalTackles", "defensive.sacks", "defensive.passesDefended", "defensiveinterceptions.interceptions", "general.fumblesForced"]) {
+    list.filter((q) => q.stats[f] > 0).sort((a, b) => b.stats[f] - a.stats[f]).slice(0, 70).forEach((q) => keep.add(q));
+  }
+  return [...keep];
+}
+const cmpQAgg = (y, id, games) => { const q = cmpQData[`${y}|${id}`]?.[cmp.quarter]; return q ? { ...q, games } : null; };
+/** Statistiche del box: partita intera (nel periodo) o solo il quarto scelto. */
+const cmpAgg = (sl) => (cmp.quarter && sl.player ? cmpQAgg(sl.season || curSeason(), sl.player.id, sl.agg?.games || 0) : sl.agg);
+async function cmpLoadQuarters(keys, onProgress) {
+  const queue = [...new Set(keys)].filter((k) => !cmpQData[k]), tot = queue.length;
+  await Promise.all(Array.from({ length: 8 }, async () => {
+    while (queue.length) {
+      const k = queue.shift(), [y, id] = k.split("|");
+      try { cmpQData[k] = (await getQuarterSplits(id, {}, seasonArg(y))).data; } catch { cmpQData[k] = null; }
+      onProgress?.(tot - queue.length, tot);
+    }
+  }));
+}
+/** Voci che ESPN non divide per quarto (target, QBR…): al loro posto la prima libera; con "Partita intera" tornano. */
+function cmpSwapStats() {
+  if (cmp.quarter) {
+    const role = CMP_DEFAULTS[posGroup(cmp.slots[0].player?.pos || "QB")], main = role[1].split(".")[0]; // prima le voci del ruolo
+    const prio = (k) => (role.includes(k) ? 0 : k.startsWith(`${main}.`) ? 1 : 2);
+    const ok = cmpAvailable().map((st) => st.key).sort((x, y) => prio(x) - prio(y));
+    if (!ok.length) return;
+    cmp.stats.forEach((k, i) => {
+      if (ok.includes(k)) return;
+      const to = ok.find((x) => !cmp.stats.includes(x));
+      if (to) { cmp.swapped[i] = { from: cmp.swapped[i]?.from || k, to }; cmp.stats[i] = to; }
+    });
+  } else {
+    const ok = new Set(cmpAvailable().map((st) => st.key)); // col giocatore cambiato la voce di prima può non avere più senso
+    for (const [i, w] of Object.entries(cmp.swapped)) if (ok.has(w.from) && cmp.stats[i] === w.to && !cmp.stats.includes(w.from)) cmp.stats[i] = w.from;
+    cmp.swapped = {};
+  }
+}
 const cmpReady = () => cmp.loaded && cmp.slots.slice(0, cmp.nPlayers).every((sl) => sl.player && sl.team);
 
 /** Somma le ultime n partite (o tutta la stagione) dal gamelog; medie e percentuali ricalcolate. */
@@ -3582,7 +3638,7 @@ function cmpValue(st, agg) {
 }
 
 const cmpEls = {
-  period: document.getElementById("cmp-period"),
+  period: document.getElementById("cmp-period"), quarter: document.getElementById("cmp-quarter"),
   nPlayers: document.getElementById("cmp-nplayers"),
   nStats: document.getElementById("cmp-nstats"),
   show: document.getElementById("cmp-show"),
@@ -3624,7 +3680,7 @@ async function loadSlotStats(i) {
   sl.agg = aggregateGamelog(res.data, cmpPer(sl));
 }
 function cmpAvailable() {
-  const aggs = cmp.slots.slice(0, cmp.nPlayers).map((sl) => sl.agg);
+  const aggs = cmp.slots.slice(0, cmp.nPlayers).map(cmpAgg);
   // in tendina: statistiche che esistono in tutte le stagioni scelte e che almeno un giocatore ha
   return CMP_STATS.filter((st) => cmpExistsAll(st) && aggs.some((a) => cmpValue(st, a) != null));
 }
@@ -3687,8 +3743,8 @@ function cmpStatus() {
   const per = [...new Set(cmp.slots.slice(0, cmp.nPlayers).map((sl) => periodText(cmpPer(sl))))].join(" / ");
   const games = cmp.slots.slice(0, cmp.nPlayers).map((sl) => `${sl.player?.name}: ${sl.agg?.games ?? 0} partite`).join(" · ");
   const o = overrides.compare || {};
-  const rk = cmp.show === "value" ? "" : ` · rank NFL tra i qualificati ESPN del ruolo${cmp.period === "season" ? "" : ` (primi ${POOL_LAST_N} del ruolo, stesso periodo)`}`;
-  status.textContent = `Statistiche ESPN, ${per} · ${games}${rk}${!o.sub?.trim() ? " · scrivi il sottotitolo in \"Testi personalizzati\"" : ""}`;
+  const rk = cmp.show === "value" ? "" : cmp.quarter ? ` · rank NFL nel ${cmp.quarter}° quarto, tra i qualificati ESPN del ruolo` : ` · rank NFL tra i qualificati ESPN del ruolo${cmp.period === "season" ? "" : ` (primi ${POOL_LAST_N} del ruolo, stesso periodo)`}`;
+  status.textContent = `Statistiche ESPN, ${cmp.quarter ? `solo ${cmp.quarter}° quarto, ` : ""}${per} · ${games}${rk}${!o.sub?.trim() ? " · scrivi il sottotitolo in \"Testi personalizzati\"" : ""}`;
 }
 
 cmpEls.period.addEventListener("change", () => {
@@ -3700,9 +3756,16 @@ cmpEls.period.addEventListener("change", () => {
 });
 /** Tendine "dalla week / alla week" dei giocatori (solo con "Week a scelta"). */
 function renderCmpRanges() {
-  cmpEls.slots.forEach((el, i) => { setRange(el.from, el.to, cmp.slots[i].range); el.from.closest(".cmp-range").hidden = cmp.period !== "weeks"; });
+  cmpEls.slots.forEach((el, i) => { setRange(el.from, el.to, cmp.slots[i].range); el.from.closest(".cmp-range").hidden = cmp.period !== "weeks" || !!cmp.quarter; });
+  cmpEls.period.closest(".select-field").hidden = !!cmp.quarter; // per quarto: solo intera stagione
 }
 renderCmpRanges();
+cmpEls.quarter.addEventListener("change", () => {
+  cmp.quarter = cmpEls.quarter.value;
+  cmp.slots.forEach((sl) => { if (sl.gamelog) sl.agg = aggregateGamelog(sl.gamelog, cmpPer(sl)); });
+  renderCmpRanges();
+  cmpRefresh();
+});
 cmpEls.slots.forEach((el, i) => [el.from, el.to].forEach((sel) => sel.addEventListener("change", () => {
   const sl = cmp.slots[i];
   sl.range = readRange(el.from, el.to);
@@ -3712,6 +3775,7 @@ cmpEls.slots.forEach((el, i) => [el.from, el.to].forEach((sel) => sel.addEventLi
 cmpEls.nPlayers.addEventListener("change", async () => {
   cmp.nPlayers = Number(cmpEls.nPlayers.value);
   renderCmpSlotsVisibility();
+  if (cmp.quarter) { cmpRefresh(); return; }
   renderCmpStatSelects();
   renderAll();
   cmpStatus();
@@ -3805,7 +3869,7 @@ function cmpCard(sl, x, stats) {
   let rows = "";
   stats.forEach((st, i) => {
     const y = CP.panelBot + i * pitch;
-    const v = cmpValue(st, sl.agg);
+    const v = cmpValue(st, cmpAgg(sl));
     const showV = cmp.show !== "rank", showR = cmp.show !== "value";
     const valCx = showR ? CP.cardW - 200 : CP.valCx, rCx = showV ? CP.cardW - 62 : CP.valCx;
     rows += `<div class="g-cell" style="left:${x}px;top:${y}px;width:${CP.cardW}px;height:${pitch + 0.5}px;background:${i % 2 ? CMP_GREY : "#ffffff"}"></div>
@@ -3830,7 +3894,7 @@ function cmpCard(sl, x, stats) {
       : `<img class="g-logo" crossorigin="anonymous" src="${teamLogoUrl(t, 400, true)}" alt="" style="left:${x + lg.cx - lg.box / 2}px;top:${lg.cy - lg.box / 2}px;width:${lg.box}px;height:${lg.box}px">
     ${T("cmpFirst", first, x + CP.nameX, CP.firstCap, "left", { color: ink, maxW: CP.nameMaxW })}
     ${T("cmpLast", last, x + CP.nameX, CP.lastCap, "left", { color: ink, maxW: CP.nameMaxW })}`}
-    ${T("tcHdr", periodLabel(cmpPer(sl), sl.season || curSeason(), sl.agg?.games, sl.agg?.lastEvent), x + CP.nameX, CP.seasonCap, "left", { color: anon ? "#ffffff" : ink, maxW: CP.nameMaxW })}
+    ${T("tcHdr", cmp.quarter ? `${cmp.quarter}° QUARTO ${sl.season || curSeason()}` : periodLabel(cmpPer(sl), sl.season || curSeason(), sl.agg?.games, sl.agg?.lastEvent), x + CP.nameX, CP.seasonCap, "left", { color: anon ? "#ffffff" : ink, maxW: CP.nameMaxW })}
     ${rows}
     <div class="g-bar" style="left:${x}px;top:${CP.rowsBot}px;width:${CP.cardW}px;height:${CP.barH}px;background:${col}"></div>`;
 }
@@ -3873,7 +3937,8 @@ function renderCompareStage(stage) {
   const x0 = W / 2 - total / 2;
   const cards = cmp.slots.slice(0, n).map((sl, i) => cmpCard(sl, x0 + i * (CP.cardW + CP.gap), stats)).join("");
   // titolo automatico con la stagione di ogni box (es. "MAHOMES 2023 VS BRADY 2010"), sostituibile
-  const autoTitle = cmp.slots.slice(0, n).map((sl) => `${sl.anon ? "???" : (sl.player?.last || sl.player?.name?.split(" ").slice(1).join(" ") || "").toUpperCase()} ${titleWhen(cmpPer(sl), sl.season || curSeason())}`).join(" VS ");
+  const sameYear = cmp.quarter && cmpSeasons().length === 1; // "NIX VS MAHOMES NEL 4° QUARTO": l'anno è già nelle card
+  const autoTitle = cmp.slots.slice(0, n).map((sl) => `${sl.anon ? "???" : (sl.player?.last || sl.player?.name?.split(" ").slice(1).join(" ") || "").toUpperCase()} ${sameYear ? "" : titleWhen(cmpPer(sl), sl.season || curSeason())}`.trim()).join(" VS ") + (cmp.quarter ? ` NEL ${cmp.quarter}° QUARTO` : "");
   const title = ovr("title", autoTitle), sub = ovr("sub", "");
   const seasonLabel = "REGULAR SEASON"; // statistiche e rank sono sempre di regular season
   root.style.width = `${W}px`;

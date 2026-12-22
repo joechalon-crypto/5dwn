@@ -181,6 +181,10 @@ intera stagione = statistiche stagionali ESPN di tutta la lega; ultime N partite
 dei primi 60 qualificati del ruolo sommati sulle loro ultime N partite. INT, sack subiti e
 fumble: meno = meglio. "NQ" = giocatore non qualificato. Colori: top 10 verde, ultimi 10
 rossi, il resto grigio.
+**Quarto** (partita intera / solo 1°, 2°, 3° o 4°): split ESPN "By Quarter" di ogni giocatore, supplementari
+esclusi. Esistono solo per l'intera stagione, quindi il Periodo si nasconde. Rank nello stesso quarto tra i
+qualificati del ruolo (primi 100; difesa: primi 70 di ogni voce). Target e QBR non esistono per quarto: la voce viene sostituita e torna
+con "Partita intera". Titolo automatico "NIX VS MAHOMES NEL 4° QUARTO".
 Ogni giocatore ha la spunta **Anonimo**: la foto diventa la sua sagoma scura, il logo
 della squadra è sostituito da un "?", il nome sparisce e card e barra usano un grigio
 neutro (le statistiche restano).

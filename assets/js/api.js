@@ -976,6 +976,39 @@ async function loadGamelog(id, season) {
 }
 export const getGamelog = (id, opts, season) =>
   cached(`gamelog:${id}${season ? `:${season}` : ""}`, seasonTtl(season, TTL.gamelog), () => loadGamelog(id, season), opts);
+/**
+ * Statistiche di un giocatore divise per quarto (split ESPN "By Quarter": intera regular season, supplementari a parte).
+ * { 1..4: { "categoria.nome": numero } } con le stesse chiavi del gamelog; {} se ESPN non ha gli split.
+ */
+async function loadQuarterSplits(id, season) {
+  const json = await fetchJSON(`${ATHLETE}/${id}/splits${season ? `?${seasonQs(season)}` : ""}`);
+  const cats = (json.categories || []).flatMap((c) => Array(c.count || 0).fill(c.name));
+  const keys = (json.names || []).map((n, i) => `${cats[i]}.${n}`);
+  const rows = (json.splitCategories || []).find((c) => c.name === "byQuarter")?.splits || [];
+  if (!rows.length) return {};
+  const out = {};
+  for (const q of [1, 2, 3, 4]) {
+    const stats = rows.find((r) => parseInt(r.displayName, 10) === q)?.stats; // quarto assente: nessuna giocata, tutti zero
+    const o = (out[q] = {});
+    keys.forEach((k, i) => {
+      const raw = String(stats?.[i] ?? "0"), pair = /^(\w+)\.(\w+)-(\w+)$/.exec(k);
+      if (pair) { // kicker: "segnati-tentati"
+        const n = /^(\d+)-(\d+)$/.exec(raw);
+        o[`${pair[1]}.${pair[2]}`] = n ? +n[1] : 0;
+        o[`${pair[1]}.${pair[3]}`] = n ? +n[2] : 0;
+        return;
+      }
+      const v = parseFloat(raw.replace(/,/g, ""));
+      if (!Number.isNaN(v)) o[k] = v;
+    });
+    // medie senza tentativi: dato assente, non zero
+    for (const [base, rates] of [["passing.passingAttempts", ["passing.completionPct", "passing.yardsPerPassAttempt", "passing.QBRating"]],
+      ["rushing.rushingAttempts", ["rushing.yardsPerRushAttempt"]], ["receiving.receptions", ["receiving.yardsPerReception"]], ["fieldgoals.fieldGoalAttempts", ["fieldgoals.fieldGoalPct"]]]) if (!o[base]) rates.forEach((r) => delete o[r]);
+  }
+  return out;
+}
+export const getQuarterSplits = (id, opts, season) =>
+  cached(`qsplit:${id}${season ? `:${season}` : ""}`, seasonTtl(season, TTL.gamelog), () => loadQuarterSplits(id, season), opts);
 
 // ---------------------------------------------------------------------------
 // Classifiche statistiche complete (pagina Statistiche)
