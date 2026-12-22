@@ -5,8 +5,8 @@
 // "NFL Calendar-selection (1).png" (riportato a 1920×1080).
 // ============================================================================
 
-import { renderChrome, loading, showError, esc, espnImg, weekLabel, weekRange, tvItalia, dayKey } from "../ui.js?v=202612221015";
-import { getScoreboard, getQ4Week, getWeek, getStandings, getSummary, getPlayerMedia, getWebPhotos, getTeams, getSchedule, getRoster, getGamelog, getQuarterSplits, getAthleteRanking, getTeamSeason, getQualified, getRankPool, getEventTeamStats, getSeasonPlayers, getTeamHistory, getTeamStaff, getWikiPhoto, setCurrentSeason, currentWeekIndex, getAthlete, getCareerStats, getWikiCareer, searchPlayers, searchWikiPlayers, getCareerLeaders } from "../api.js?v=202612221015";
+import { renderChrome, loading, showError, esc, espnImg, weekLabel, weekRange, tvItalia, dayKey } from "../ui.js?v=202612221020";
+import { getScoreboard, getQ4Week, getWeek, getStandings, getSummary, getPlayerMedia, getWebPhotos, getTeams, getSchedule, getRoster, getGamelog, getQuarterSplits, getAthleteRanking, getTeamSeason, getQualified, getRankPool, getEventTeamStats, getSeasonPlayers, getTeamHistory, getTeamStaff, getWikiPhoto, setCurrentSeason, currentWeekIndex, getAthlete, getCareerStats, getWikiCareer, searchPlayers, searchWikiPlayers, getCareerLeaders } from "../api.js?v=202612221020";
 
 renderChrome("");
 
@@ -1135,7 +1135,7 @@ document.getElementById("dl-compare").addEventListener("click", () => {
     return;
   }
   const slug = cmp.slots.slice(0, cmp.nPlayers).map((sl) => `${(sl.anon ? "anonimo" : sl.player?.last || sl.player?.name || "").toLowerCase().normalize("NFD").replace(/[^a-z0-9]+/g, "-")}-${sl.season || sb.season.year}`).join("-vs-");
-  exportPng(stages.compare, `5dwn-confronto-${slug}${cmp.quarter ? `-${cmp.quarter === "close" ? "4q-entro7" : `${cmp.quarter}q`}` : ""}.png`);
+  exportPng(stages.compare, `5dwn-confronto-${slug}${cmp.quarter ? `-${Q_PARTS[cmp.quarter].file}` : ""}.png`);
 });
 document.getElementById("dl-team").addEventListener("click", () => {
   if (!teamSched) return;
@@ -3474,7 +3474,7 @@ async function ensureRankData(withLogs = true) {
     if (!withLogs) return;
     const q = cmp.quarter;
     await cmpLoadQuarters(seasons.flatMap((y) => pools.flatMap((p) => cmpQPool(y, p).map((x) => `${y}|${x.id}`))),
-      (d, tot) => { if (d % 10 === 0 && cmp.quarter === q) status.textContent = `Calcolo i rank NFL nel ${cmpQName()}: ${d}/${tot} giocatori…`; });
+      (d, tot) => { if (d % 10 === 0 && cmp.quarter === q) status.textContent = `Calcolo i rank NFL (${Q_PARTS[q].name}): ${d}/${tot} giocatori…`; });
     return;
   }
   if (!withLogs || cmp.slots.slice(0, cmp.nPlayers).every((sl) => cmpPer(sl) === "season")) return;
@@ -3521,7 +3521,7 @@ async function cmpRefresh() {
   const seq = ++cmpRefreshSeq; // conta solo l'ultimo aggiornamento (cambi rapidi di stagione/giocatore)
   try {
     if (cmp.quarter) {
-      status.textContent = `Carico le statistiche del ${cmpQName()}…`;
+      status.textContent = `Carico le statistiche: ${Q_PARTS[cmp.quarter].name}…`;
       await cmpLoadQuarters(cmp.slots.filter((sl) => sl.player).map((sl) => `${sl.season || curSeason()}|${sl.player.id}`));
       if (seq !== cmpRefreshSeq) return;
     }
@@ -3536,7 +3536,30 @@ async function cmpRefresh() {
 }
 const cmpPer = (sl) => (cmp.quarter ? "season" : boxPeriod(cmp.period, sl.range)); // gli split per quarto ESPN sono solo dell'intera stagione
 // ---- "Quarto": stesse statistiche, solo nel quarto scelto
-const cmpQName = () => (cmp.quarter === "close" ? "4° quarto con scarto entro 7 punti" : `${cmp.quarter}° quarto`);
+/** Parti di gara: name = riga di stato, badge = card/colonna, sub = sottotitolo, title = coda del titolo, file = nome del PNG. */
+const Q_PARTS = {
+  ...Object.fromEntries([1, 2, 3, 4].map((q) => [q, { name: `${q}° quarto`, badge: `${q}° QUARTO`, sub: `${q}° QUARTO`, title: `NEL ${q}° QUARTO`, file: `${q}q` }])),
+  close: { name: "4° quarto con scarto entro 7 punti", badge: "4° QUARTO ±7", sub: "FINALI TIRATI", title: "NEI FINALI TIRATI", file: "4q-entro7" },
+  "1-2": { name: "1° tempo", badge: "1° TEMPO", sub: "1° TEMPO", title: "NEL 1° TEMPO", file: "1tempo" },
+  "1-3": { name: "primi 3 quarti", badge: "PRIMI 3 QUARTI", sub: "PRIMI 3 QUARTI", title: "NEI PRIMI 3 QUARTI", file: "primi3q" },
+};
+/** Cumulato dei primi n quarti: conteggi sommati, "più lungo" = massimo, medie e percentuali ricalcolate sui totali. */
+function sumQuarters(d, n) {
+  const o = {};
+  for (let q = 1; q <= n; q++) for (const [k, v] of Object.entries(d[q] || {})) {
+    if (/Pct|yardsPer|avg|QBRating/i.test(k)) continue;
+    o[k] = /\.long/.test(k) ? Math.max(o[k] ?? -Infinity, v) : (o[k] || 0) + v;
+  }
+  const rate = (key, a, b, m = 1) => { if (o[b]) o[key] = ((o[a] || 0) / o[b]) * m; };
+  const P = "passing.", att = o[`${P}passingAttempts`];
+  rate(`${P}completionPct`, `${P}completions`, `${P}passingAttempts`, 100);
+  rate(`${P}yardsPerPassAttempt`, `${P}passingYards`, `${P}passingAttempts`);
+  if (att) o[`${P}QBRating`] = passerRating(o[`${P}completions`] || 0, att, o[`${P}passingYards`] || 0, o[`${P}passingTouchdowns`] || 0, o[`${P}interceptions`] || 0);
+  rate("rushing.yardsPerRushAttempt", "rushing.rushingYards", "rushing.rushingAttempts");
+  rate("receiving.yardsPerReception", "receiving.receivingYards", "receiving.receptions");
+  rate("fieldgoals.fieldGoalPct", "fieldgoals.fieldGoalsMade", "fieldgoals.fieldGoalAttempts", 100);
+  return o;
+}
 const cmpQData = {}; // "stagione|id" → { 1..4: statistiche } (null: non disponibile)
 /** Giocatori su cui calcolare il rank: i primi 100 qualificati; difesa: i primi 70 di ogni voce, così i pass rusher (pochi tackle) ci sono. */
 function cmpQPool(y, p) {
@@ -3557,7 +3580,10 @@ async function cmpLoadQuarters(keys, onProgress) {
   await Promise.all(Array.from({ length: 8 }, async () => {
     while (queue.length) {
       const k = queue.shift(), [y, id] = k.split("|");
-      try { cmpQData[k] = (await getQuarterSplits(id, {}, seasonArg(y))).data; } catch { cmpQData[k] = null; }
+      try {
+        const d = (await getQuarterSplits(id, {}, seasonArg(y))).data;
+        cmpQData[k] = d[1] ? { ...d, "1-2": sumQuarters(d, 2), "1-3": sumQuarters(d, 3) } : d;
+      } catch { cmpQData[k] = null; }
       onProgress?.(tot - queue.length, tot);
     }
   }));
@@ -3745,8 +3771,8 @@ function cmpStatus() {
   const per = [...new Set(cmp.slots.slice(0, cmp.nPlayers).map((sl) => periodText(cmpPer(sl))))].join(" / ");
   const games = cmp.slots.slice(0, cmp.nPlayers).map((sl) => `${sl.player?.name}: ${sl.agg?.games ?? 0} partite`).join(" · ");
   const o = overrides.compare || {};
-  const rk = cmp.show === "value" ? "" : cmp.quarter ? ` · rank NFL nel ${cmpQName()}, tra i qualificati ESPN del ruolo` : ` · rank NFL tra i qualificati ESPN del ruolo${cmp.period === "season" ? "" : ` (primi ${POOL_LAST_N} del ruolo, stesso periodo)`}`;
-  status.textContent = `Statistiche ESPN, ${cmp.quarter ? `solo ${cmpQName()}, ` : ""}${per} · ${games}${rk}${!o.sub?.trim() ? " · scrivi il sottotitolo in \"Testi personalizzati\"" : ""}`;
+  const rk = cmp.show === "value" ? "" : cmp.quarter ? ` · rank NFL (${Q_PARTS[cmp.quarter].name}) tra i qualificati ESPN del ruolo` : ` · rank NFL tra i qualificati ESPN del ruolo${cmp.period === "season" ? "" : ` (primi ${POOL_LAST_N} del ruolo, stesso periodo)`}`;
+  status.textContent = `Statistiche ESPN, ${cmp.quarter ? `solo ${Q_PARTS[cmp.quarter].name}, ` : ""}${per} · ${games}${rk}${!o.sub?.trim() ? " · scrivi il sottotitolo in \"Testi personalizzati\"" : ""}`;
 }
 
 cmpEls.period.addEventListener("change", () => {
@@ -3896,7 +3922,7 @@ function cmpCard(sl, x, stats) {
       : `<img class="g-logo" crossorigin="anonymous" src="${teamLogoUrl(t, 400, true)}" alt="" style="left:${x + lg.cx - lg.box / 2}px;top:${lg.cy - lg.box / 2}px;width:${lg.box}px;height:${lg.box}px">
     ${T("cmpFirst", first, x + CP.nameX, CP.firstCap, "left", { color: ink, maxW: CP.nameMaxW })}
     ${T("cmpLast", last, x + CP.nameX, CP.lastCap, "left", { color: ink, maxW: CP.nameMaxW })}`}
-    ${T("tcHdr", cmp.quarter ? `${cmp.quarter === "close" ? "4° QUARTO ±7 ·" : `${cmp.quarter}° QUARTO`} ${sl.season || curSeason()}` : periodLabel(cmpPer(sl), sl.season || curSeason(), sl.agg?.games, sl.agg?.lastEvent), x + CP.nameX, CP.seasonCap, "left", { color: anon ? "#ffffff" : ink, maxW: CP.nameMaxW })}
+    ${T("tcHdr", cmp.quarter ? `${Q_PARTS[cmp.quarter].badge} · ${sl.season || curSeason()}` : periodLabel(cmpPer(sl), sl.season || curSeason(), sl.agg?.games, sl.agg?.lastEvent), x + CP.nameX, CP.seasonCap, "left", { color: anon ? "#ffffff" : ink, maxW: CP.nameMaxW })}
     ${rows}
     <div class="g-bar" style="left:${x}px;top:${CP.rowsBot}px;width:${CP.cardW}px;height:${CP.barH}px;background:${col}"></div>`;
 }
@@ -3940,7 +3966,7 @@ function renderCompareStage(stage) {
   const cards = cmp.slots.slice(0, n).map((sl, i) => cmpCard(sl, x0 + i * (CP.cardW + CP.gap), stats)).join("");
   // titolo automatico con la stagione di ogni box (es. "MAHOMES 2023 VS BRADY 2010"), sostituibile
   const sameYear = cmp.quarter && cmpSeasons().length === 1; // "NIX VS MAHOMES NEL 4° QUARTO": l'anno è già nelle card
-  const autoTitle = cmp.slots.slice(0, n).map((sl) => `${sl.anon ? "???" : (sl.player?.last || sl.player?.name?.split(" ").slice(1).join(" ") || "").toUpperCase()} ${sameYear ? "" : titleWhen(cmpPer(sl), sl.season || curSeason())}`.trim()).join(" VS ") + (cmp.quarter === "close" ? " NEI FINALI TIRATI" : cmp.quarter ? ` NEL ${cmp.quarter}° QUARTO` : "");
+  const autoTitle = cmp.slots.slice(0, n).map((sl) => `${sl.anon ? "???" : (sl.player?.last || sl.player?.name?.split(" ").slice(1).join(" ") || "").toUpperCase()} ${sameYear ? "" : titleWhen(cmpPer(sl), sl.season || curSeason())}`.trim()).join(" VS ") + (cmp.quarter ? ` ${Q_PARTS[cmp.quarter].title}` : "");
   const title = ovr("title", autoTitle), sub = ovr("sub", "");
   const seasonLabel = "REGULAR SEASON"; // statistiche e rank sono sempre di regular season
   root.style.width = `${W}px`;
@@ -4092,12 +4118,12 @@ function spRank(st, s) {
   return { r: others.filter((v) => (low ? v < m - 1e-6 : v > m + 1e-6)).length + 1, of: others.length + 1 };
 }
 const spWhole = (s) => s.from === 1 && s.to >= 17;
-const spWeeks = (s) => (s.q ? (s.q === "close" ? "FINALI TIRATI" : `${s.q}° QUARTO`) : spWhole(s) ? "STAGIONE" : s.from === s.to ? `WEEK ${s.from}` : `WEEK ${s.from}/${s.to}`);
+const spWeeks = (s) => (s.q ? Q_PARTS[s.q].sub : spWhole(s) ? "STAGIONE" : s.from === s.to ? `WEEK ${s.from}` : `WEEK ${s.from}/${s.to}`);
 /** Etichetta della colonna (l'anno, se le stagioni sono diverse, va nella riga sotto). */
 function spBadge(s, agg, withYear = false, mode = sp.mode) {
   const yr = withYear ? ` · ${s.season}` : "";
   if (s.from === s.to) return `WEEK ${s.from}${yr}`;
-  const span = s.q ? (s.q === "close" ? "4° QUARTO ±7" : `${s.q}° QUARTO`) : spWhole(s) ? "STAGIONE" : `W${s.from}–${s.to}`;
+  const span = s.q ? Q_PARTS[s.q].badge : spWhole(s) ? "STAGIONE" : `W${s.from}–${s.to}`;
   return `${mode === "avg" && (agg?.games || 0) > 1 ? "MEDIA" : "TOTALE"} ${span}${yr}`;
 }
 function spAvailable() {
@@ -4383,7 +4409,7 @@ function drawSplitStage(stage, S, v) {
 }
 document.getElementById("dl-statsplit").addEventListener("click", () => {
   if (!sp.loaded || !sp.player) return;
-  const slug = `${(sp.player.name || "").toLowerCase().normalize("NFD").replace(/[^a-z0-9]+/g, "-")}-${sp.splits.slice(0, sp.nSplits).map((s) => `${s.season}${s.q ? (s.q === "close" ? "-4q-entro7" : `-${s.q}q`) : `w${s.from}-${s.to}`}`).join("-vs-")}`;
+  const slug = `${(sp.player.name || "").toLowerCase().normalize("NFD").replace(/[^a-z0-9]+/g, "-")}-${sp.splits.slice(0, sp.nSplits).map((s) => `${s.season}${s.q ? `-${Q_PARTS[s.q].file}` : `w${s.from}-${s.to}`}`).join("-vs-")}`;
   exportPng(stages.statsplit, `5dwn-confronto-stat-${slug}.png`);
 });
 
