@@ -246,6 +246,7 @@ tutti uguali (da 1 a 9). Ogni riquadro, dalla sua tendina, è un premio o un num
 - **Numeri** ESPN (stagione regolare, playoff o somma, con percentuali e rating ricalcolati) oppure dalla scheda
   Wikipedia, proposta da sola per i difensori di prima del 2001 (ESPN non ha i tackle di quegli anni).
   Le vittorie da QB arrivano dalla classifica all-time di Wikipedia.
+  "Yards from scrimmage" = yard su corsa + ricezione (voce presente anche nei due confronti giocatore), senza rank all-time.
 - **Rank all-time** ("1° ALL-TIME NFL") dalle liste Wikipedia "List of NFL career … leaders" (stagione regolare:
   si vede solo con i numeri di stagione regolare o della scheda Wikipedia; se il giocatore non è in lista, niente rank).
 **Cerca giocatore** usa ESPN più Wikipedia, così si trovano anche le leggende che ESPN non ha (es. Jerry Rice).

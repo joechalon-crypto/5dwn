@@ -1,5 +1,5 @@
-import { renderChrome, loading, showError, staleNotice, updatedLine, renderDayGroups, weekLabel, weekShort, weekRange, every, esc, teamHref } from "../ui.js?v=202612221020";
-import { getScoreboard, getWeek, currentWeekIndex, TTL } from "../api.js?v=202612221020";
+import { renderChrome, loading, showError, staleNotice, updatedLine, renderDayGroups, weekLabel, weekShort, weekRange, every, esc, teamHref } from "../ui.js?v=202612221851";
+import { getScoreboard, getWeek, currentWeekIndex, TTL } from "../api.js?v=202612221851";
 
 renderChrome("calendario");
 

@@ -5,8 +5,8 @@
 // "NFL Calendar-selection (1).png" (riportato a 1920×1080).
 // ============================================================================
 
-import { renderChrome, loading, showError, esc, espnImg, weekLabel, weekRange, tvItalia, dayKey } from "../ui.js?v=202612221020";
-import { getScoreboard, getQ4Week, getWeek, getStandings, getSummary, getPlayerMedia, getWebPhotos, getTeams, getSchedule, getRoster, getGamelog, getQuarterSplits, getAthleteRanking, getTeamSeason, getQualified, getRankPool, getEventTeamStats, getSeasonPlayers, getTeamHistory, getTeamStaff, getWikiPhoto, setCurrentSeason, currentWeekIndex, getAthlete, getCareerStats, getWikiCareer, searchPlayers, searchWikiPlayers, getCareerLeaders } from "../api.js?v=202612221020";
+import { renderChrome, loading, showError, esc, espnImg, weekLabel, weekRange, tvItalia, dayKey } from "../ui.js?v=202612221851";
+import { getScoreboard, getQ4Week, getWeek, getStandings, getSummary, getPlayerMedia, getWebPhotos, getTeams, getSchedule, getRoster, getGamelog, getQuarterSplits, getAthleteRanking, getTeamSeason, getQualified, getRankPool, getEventTeamStats, getSeasonPlayers, getTeamHistory, getTeamStaff, getWikiPhoto, setCurrentSeason, currentWeekIndex, getAthlete, getCareerStats, getWikiCareer, searchPlayers, searchWikiPlayers, getCareerLeaders } from "../api.js?v=202612221851";
 
 renderChrome("");
 
@@ -3344,7 +3344,7 @@ const CMP_STATS = [
   { key: "receiving.yardsPerReception", label: "YDS/REC", dec: 1 },
   { key: "receiving.receivingTouchdowns", label: "REC TD" },
   { key: "receiving.longReception", label: "REC LNG" },
-  { key: "scrimYds", label: "YDS TOTALI", num: (a) => (a["rushing.rushingYards"] != null || a["receiving.receivingYards"] != null ? (a["rushing.rushingYards"] || 0) + (a["receiving.receivingYards"] || 0) : null), get: (a) => (a["rushing.rushingYards"] != null || a["receiving.receivingYards"] != null ? String((a["rushing.rushingYards"] || 0) + (a["receiving.receivingYards"] || 0)) : null) },
+  { key: "scrimYds", label: "SCRIMMAGE YDS", num: (a) => (a["rushing.rushingYards"] != null || a["receiving.receivingYards"] != null ? (a["rushing.rushingYards"] || 0) + (a["receiving.receivingYards"] || 0) : null), get: (a) => (a["rushing.rushingYards"] != null || a["receiving.receivingYards"] != null ? String((a["rushing.rushingYards"] || 0) + (a["receiving.receivingYards"] || 0)) : null) },
   { key: "totTd", label: "TD TOTALI", num: (a) => (a["rushing.rushingTouchdowns"] != null || a["receiving.receivingTouchdowns"] != null ? (a["rushing.rushingTouchdowns"] || 0) + (a["receiving.receivingTouchdowns"] || 0) : null), get: (a) => (a["rushing.rushingTouchdowns"] != null || a["receiving.receivingTouchdowns"] != null ? String((a["rushing.rushingTouchdowns"] || 0) + (a["receiving.receivingTouchdowns"] || 0)) : null) },
   // kicker (gamelog ESPN "fieldgoals" e "pats")
   ...[["fgma", "FG", "", ""], ["fg50", "FG 50+", "50", "50"], ["fg4049", "FG 40-49", "40_49", "40_49"], ["fg3039", "FG 30-39", "30_39", "30_39"]].map(([key, label, m, a]) => {
@@ -4016,7 +4016,7 @@ const SP_LABELS = {
   "rushing.yardsPerRushAttempt": "Yard per portata", "rushing.rushingTouchdowns": "TD su corsa", "rushing.longRushing": "Corsa più lunga",
   "receiving.receptions": "Ricezioni", "receiving.receivingTargets": "Target", rectgt: "Ricezioni/target", "receiving.receivingYards": "Yard su ricezione",
   "receiving.yardsPerReception": "Yard per ricezione", "receiving.receivingTouchdowns": "TD su ricezione", "receiving.longReception": "Ricezione più lunga",
-  scrimYds: "Yard totali", totTd: "TD totali", "tackles.totalTackles": "Tackle", "tackles.soloTackles": "Tackle solo", "tackles.assistTackles": "Tackle assistiti",
+  scrimYds: "Yards from scrimmage", totTd: "TD totali", "tackles.totalTackles": "Tackle", "tackles.soloTackles": "Tackle solo", "tackles.assistTackles": "Tackle assistiti",
   "tackles.sacks": "Sack", "tackles.stuffs": "Stuff", "interceptions.interceptions": "Intercetti", "interceptions.passesDefended": "Passaggi deviati",
   "interceptions.interceptionTouchdowns": "TD su intercetto", "fumbles.fumbles": "Fumble", "fumbles.fumblesLost": "Fumble persi",
   "fumbles.fumblesForced": "Fumble forzati", "fumbles.fumblesRecovered": "Fumble recuperati",
@@ -4718,6 +4718,12 @@ function crStatList(src = cr.src) {
   // vittorie da QB (stagione regolare): ESPN non le ha, arrivano dalla classifica all-time di Wikipedia
   const w = crData.ranks?.["Vittorie da QB"];
   if (w?.value && src !== "post" && src !== "all" && !list.some((x) => x.label === "Vittorie da QB")) list.splice(Math.min(2, list.length), 0, { key: "qbwins", label: "Vittorie da QB", value: w.value });
+  // yards from scrimmage = corsa + ricezione (né ESPN né Wikipedia le danno già sommate; nessuna classifica all-time)
+  const yds = ["Yard su corsa", "Yard su ricezione"].map((l) => list.findIndex((x) => x.label === l));
+  if (yds.every((i) => i >= 0)) {
+    const tot = yds.reduce((a, i) => a + Number(list[i].value.replace(/\./g, "")), 0);
+    if (Number.isFinite(tot)) list.splice(Math.max(...yds) + 1, 0, { key: "scrim", label: "Yards from scrimmage", value: crFmt(tot) });
+  }
   // rank all-time NFL: le classifiche Wikipedia sono di stagione regolare
   for (const x of list) x.rank = src === "reg" || src === "wiki" ? crData.ranks?.[x.label]?.rank || null : null;
   return list;
