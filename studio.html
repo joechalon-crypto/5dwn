@@ -20,8 +20,8 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,100..900;1,62..125,100..900&family=Barlow+Condensed:wght@500;600;700;800&family=Barlow:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap">
   <link rel="preconnect" href="https://site.web.api.espn.com" crossorigin>
   <link rel="preconnect" href="https://a.espncdn.com">
-  <link rel="stylesheet" href="assets/css/style.css?v=202612221007">
-  <link rel="stylesheet" href="assets/css/studio.css?v=202612221007">
+  <link rel="stylesheet" href="assets/css/style.css?v=202612221015">
+  <link rel="stylesheet" href="assets/css/studio.css?v=202612221015">
 </head>
 <body>
   <header id="site-header" class="site-header">
@@ -206,16 +206,19 @@
           <div class="cmp-player" id="sp-s0">
             <span class="select-label">Split 1</span>
             <span class="select-wrap"><select id="sp-sseason0" class="select" aria-label="Stagione split 1" autocomplete="off"></select></span>
+            <span class="select-wrap"><select id="sp-quarter0" class="select" aria-label="Quarto split 1" autocomplete="off"><option value="" selected>Partita intera</option><option value="1">Solo 1° quarto</option><option value="2">Solo 2° quarto</option><option value="3">Solo 3° quarto</option><option value="4">Solo 4° quarto</option><option value="close">4° quarto, scarto entro 7 punti</option></select></span>
             <div class="cmp-range"><span class="select-wrap"><select id="sp-from0" class="select" aria-label="Dalla week, split 1" autocomplete="off"></select></span><span class="select-wrap"><select id="sp-to0" class="select" aria-label="Alla week, split 1" autocomplete="off"></select></span></div>
           </div>
           <div class="cmp-player" id="sp-s1">
             <span class="select-label">Split 2</span>
             <span class="select-wrap"><select id="sp-sseason1" class="select" aria-label="Stagione split 2" autocomplete="off"></select></span>
+            <span class="select-wrap"><select id="sp-quarter1" class="select" aria-label="Quarto split 2" autocomplete="off"><option value="" selected>Partita intera</option><option value="1">Solo 1° quarto</option><option value="2">Solo 2° quarto</option><option value="3">Solo 3° quarto</option><option value="4">Solo 4° quarto</option><option value="close">4° quarto, scarto entro 7 punti</option></select></span>
             <div class="cmp-range"><span class="select-wrap"><select id="sp-from1" class="select" aria-label="Dalla week, split 2" autocomplete="off"></select></span><span class="select-wrap"><select id="sp-to1" class="select" aria-label="Alla week, split 2" autocomplete="off"></select></span></div>
           </div>
           <div class="cmp-player" id="sp-s2" hidden>
             <span class="select-label">Split 3</span>
             <span class="select-wrap"><select id="sp-sseason2" class="select" aria-label="Stagione split 3" autocomplete="off"></select></span>
+            <span class="select-wrap"><select id="sp-quarter2" class="select" aria-label="Quarto split 3" autocomplete="off"><option value="" selected>Partita intera</option><option value="1">Solo 1° quarto</option><option value="2">Solo 2° quarto</option><option value="3">Solo 3° quarto</option><option value="4">Solo 4° quarto</option><option value="close">4° quarto, scarto entro 7 punti</option></select></span>
             <div class="cmp-range"><span class="select-wrap"><select id="sp-from2" class="select" aria-label="Dalla week, split 3" autocomplete="off"></select></span><span class="select-wrap"><select id="sp-to2" class="select" aria-label="Alla week, split 3" autocomplete="off"></select></span></div>
           </div>
         </div>
@@ -280,7 +283,7 @@
       <div class="studio-compare compare-only" hidden>
         <div class="cmp-row">
           <label class="select-field"><span class="select-label">Periodo</span><span class="select-wrap"><select id="cmp-period" class="select" aria-label="Periodo" autocomplete="off"><option value="season" selected>Intera stagione</option><option value="1">Ultima partita</option><option value="2">Ultime 2 partite</option><option value="3">Ultime 3 partite</option><option value="4">Ultime 4 partite</option><option value="5">Ultime 5 partite</option><option value="6">Ultime 6 partite</option><option value="7">Ultime 7 partite</option><option value="8">Ultime 8 partite</option><option value="9">Ultime 9 partite</option><option value="10">Ultime 10 partite</option><option value="weeks">Week a scelta (per ciascuno)</option></select></span></label>
-          <label class="select-field"><span class="select-label">Quarto</span><span class="select-wrap"><select id="cmp-quarter" class="select" aria-label="Quarto" autocomplete="off"><option value="" selected>Partita intera</option><option value="1">Solo 1° quarto</option><option value="2">Solo 2° quarto</option><option value="3">Solo 3° quarto</option><option value="4">Solo 4° quarto</option></select></span></label>
+          <label class="select-field"><span class="select-label">Quarto</span><span class="select-wrap"><select id="cmp-quarter" class="select" aria-label="Quarto" autocomplete="off"><option value="" selected>Partita intera</option><option value="1">Solo 1° quarto</option><option value="2">Solo 2° quarto</option><option value="3">Solo 3° quarto</option><option value="4">Solo 4° quarto</option><option value="close">4° quarto, scarto entro 7 punti</option></select></span></label>
           <label class="select-field"><span class="select-label">Giocatori</span><span class="select-wrap"><select id="cmp-nplayers" class="select" aria-label="Numero di giocatori" autocomplete="off"><option value="2">2</option><option value="3" selected>3</option></select></span></label>
           <label class="select-field"><span class="select-label">Statistiche</span><span class="select-wrap"><select id="cmp-nstats" class="select" aria-label="Numero di statistiche" autocomplete="off"><option value="5" selected>5</option><option value="6">6</option><option value="7">7</option></select></span></label>
           <label class="select-field"><span class="select-label">Mostra</span><span class="select-wrap"><select id="cmp-show" class="select" aria-label="Cosa mostrare" autocomplete="off"><option value="both" selected>Dato + rank</option><option value="value">Solo dato</option><option value="rank">Solo rank</option></select></span></label>
@@ -563,6 +566,6 @@
   </main>
 
   <footer id="site-footer" class="site-footer"></footer>
-  <script type="module" src="assets/js/pages/studio.js?v=202612221007"></script>
+  <script type="module" src="assets/js/pages/studio.js?v=202612221015"></script>
 </body>
 </html>

@@ -978,7 +978,7 @@ export const getGamelog = (id, opts, season) =>
   cached(`gamelog:${id}${season ? `:${season}` : ""}`, seasonTtl(season, TTL.gamelog), () => loadGamelog(id, season), opts);
 /**
  * Statistiche di un giocatore divise per quarto (split ESPN "By Quarter": intera regular season, supplementari a parte).
- * { 1..4: { "categoria.nome": numero } } con le stesse chiavi del gamelog; {} se ESPN non ha gli split.
+ * { 1..4 e "close": { "categoria.nome": numero } } con le stesse chiavi del gamelog; {} se ESPN non ha gli split.
  */
 async function loadQuarterSplits(id, season) {
   const json = await fetchJSON(`${ATHLETE}/${id}/splits${season ? `?${seasonQs(season)}` : ""}`);
@@ -986,9 +986,11 @@ async function loadQuarterSplits(id, season) {
   const keys = (json.names || []).map((n, i) => `${cats[i]}.${n}`);
   const rows = (json.splitCategories || []).find((c) => c.name === "byQuarter")?.splits || [];
   if (!rows.length) return {};
+  // "close": 4° quarto con scarto entro 7 punti al momento dell'azione (split ESPN "4th QTR, +/-7")
+  const close = (json.splitCategories || []).find((c) => c.name === "byClose")?.splits?.find((r) => /^4th/i.test(r.displayName));
   const out = {};
-  for (const q of [1, 2, 3, 4]) {
-    const stats = rows.find((r) => parseInt(r.displayName, 10) === q)?.stats; // quarto assente: nessuna giocata, tutti zero
+  for (const q of [1, 2, 3, 4, "close"]) {
+    const stats = (q === "close" ? close : rows.find((r) => parseInt(r.displayName, 10) === q))?.stats; // quarto assente: nessuna giocata, tutti zero
     const o = (out[q] = {});
     keys.forEach((k, i) => {
       const raw = String(stats?.[i] ?? "0"), pair = /^(\w+)\.(\w+)-(\w+)$/.exec(k);
@@ -1008,7 +1010,7 @@ async function loadQuarterSplits(id, season) {
   return out;
 }
 export const getQuarterSplits = (id, opts, season) =>
-  cached(`qsplit:${id}${season ? `:${season}` : ""}`, seasonTtl(season, TTL.gamelog), () => loadQuarterSplits(id, season), opts);
+  cached(`qsplit2:${id}${season ? `:${season}` : ""}`, seasonTtl(season, TTL.gamelog), () => loadQuarterSplits(id, season), opts);
 
 // ---------------------------------------------------------------------------
 // Classifiche statistiche complete (pagina Statistiche)

@@ -184,7 +184,8 @@ rossi, il resto grigio.
 **Quarto** (partita intera / solo 1°, 2°, 3° o 4°): split ESPN "By Quarter" di ogni giocatore, supplementari
 esclusi. Esistono solo per l'intera stagione, quindi il Periodo si nasconde. Rank nello stesso quarto tra i
 qualificati del ruolo (primi 100; difesa: primi 70 di ogni voce). Target e QBR non esistono per quarto: la voce viene sostituita e torna
-con "Partita intera". Titolo automatico "NIX VS MAHOMES NEL 4° QUARTO".
+con "Partita intera". Titolo automatico "NIX VS MAHOMES NEL 4° QUARTO". In più "4° quarto, scarto entro 7 punti"
+(split ESPN "4th QTR, +/-7": conta lo scarto al momento dell'azione): titolo "… NEI FINALI TIRATI".
 Ogni giocatore ha la spunta **Anonimo**: la foto diventa la sua sagoma scura, il logo
 della squadra è sostituito da un "?", il nome sparisce e card e barra usano un grigio
 neutro (le statistiche restano).
@@ -301,6 +302,9 @@ entrambi in blu) oppure nessuno. 3-8 statistiche da tendina, con etichette in it
 avversario con logo (una sola week), più l'anno se le stagioni sono diverse. Pannello a sinistra
 nei colori della squadra con bordo curvo e striscia del colore secondario; foto profilo ESPN o foto
 da URL/file. Titolo = nome (sostituibile), sottotitolo automatico "WEEK 1/3 vs WEEK 4" (sostituibile).
+Ogni split ha la tendina **quarto** (1°-4° o 4° quarto con scarto entro 7 punti; stessi split ESPN del Confronto
+giocatori): vale per l'intera stagione, quindi le week si nascondono. Es. 1° contro 4° quarto. Minimi NFL per il
+rank calcolati sulla partita intera. Le voci che non esistono per quarto (target, QBR) vengono sostituite.
 
 **Confronto stat team** (`?t=confronto-stat-team`): stessa grafica, per una squadra in 1, 2 o 3 periodi (proposti: le week
 giocate divise a metà). Statistiche del Confronto squadre (attacco, difesa, special teams, calendario) sommate partita per
