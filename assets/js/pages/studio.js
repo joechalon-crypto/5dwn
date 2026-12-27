@@ -5,8 +5,8 @@
 // "NFL Calendar-selection (1).png" (riportato a 1920×1080).
 // ============================================================================
 
-import { renderChrome, loading, showError, esc, espnImg, weekLabel, weekRange, tvItalia, dayKey } from "../ui.js?v=202612271555";
-import { getScoreboard, getQ4Week, getWeek, getStandings, getSummary, getPlayerMedia, getWebPhotos, getTeams, getSchedule, getRoster, getGamelog, getQuarterSplits, getAthleteRanking, getTeamSeason, getQualified, getRankPool, getSeasonQBs, getEventTeamStats, getSeasonPlayers, getTeamHistory, getTeamStaff, getWikiPhoto, setCurrentSeason, currentWeekIndex, getAthlete, getCareerStats, getWikiCareer, searchPlayers, searchWikiPlayers, getCareerLeaders } from "../api.js?v=202612271555";
+import { renderChrome, loading, showError, esc, espnImg, weekLabel, weekRange, tvItalia, dayKey } from "../ui.js?v=202612272009";
+import { getScoreboard, getQ4Week, getWeek, getStandings, getSummary, getPlayerMedia, getWebPhotos, getTeams, getSchedule, getRoster, getGamelog, getQuarterSplits, getAthleteRanking, getTeamSeason, getQualified, getRankPool, getSeasonQBs, getEventTeamStats, getSeasonPlayers, getTeamHistory, getTeamStaff, getWikiPhoto, setCurrentSeason, currentWeekIndex, getAthlete, getCareerStats, getWikiCareer, searchPlayers, searchWikiPlayers, getCareerLeaders } from "../api.js?v=202612272009";
 
 renderChrome("");
 
@@ -960,7 +960,7 @@ async function drawStage(stage) {
       const w = el.naturalWidth * k, h = el.naturalHeight * k;
       c.globalAlpha = parseFloat(cs.opacity) || 1; // es. logo in filigrana
       const clipEl = cover ? el : el.closest(".g-clip"); // immagine ritagliata (cover: dal proprio box; foto profilo: dal contenitore)
-      if (clipEl) { const cb = box(clipEl); c.save(); c.beginPath(); c.rect(cb.x, cb.y, cb.w, cb.h); c.clip(); }
+      if (clipEl) { const cb = box(clipEl); c.save(); c.beginPath(); if (clipEl.classList.contains("g-round")) c.arc(cb.x + cb.w / 2, cb.y + cb.h / 2, cb.w / 2, 0, 2 * Math.PI); else c.rect(cb.x, cb.y, cb.w, cb.h); c.clip(); }
       if (el.classList.contains("g-sil")) {
         // sagoma: immagine riempita di nero (come filter: brightness(0)) con l'opacità del CSS
         const off = document.createElement("canvas");
@@ -1004,7 +1004,7 @@ async function drawStage(stage) {
     } else {
       if (!isTransparent(cs.backgroundColor)) {
         c.fillStyle = cs.backgroundColor;
-        c.fillRect(b.x, b.y, b.w, b.h);
+        if (el.classList.contains("g-round")) { c.beginPath(); c.arc(b.x + b.w / 2, b.y + b.h / 2, b.w / 2, 0, 2 * Math.PI); c.fill(); } else c.fillRect(b.x, b.y, b.w, b.h);
       }
       const bw = parseFloat(cs.borderTopWidth) || 0;
       if (bw > 0) {
@@ -5451,7 +5451,7 @@ const MT_KEY = "5dwn:mountain", MT_MAX = 8;
 const MT_NAVY = "#13224a", MT_ORANGE = "#f7b263";
 const mtTotal = (n) => (n * (n + 1)) / 2;
 const mt = (() => {
-  const d = { n: 5, season: 0, img: "photo", nums: "yes", slots: null, people: {} };
+  const d = { style: "mountain", n: 5, season: 0, img: "photo", nums: "yes", slots: null, people: {} };
   try { Object.assign(d, JSON.parse(localStorage.getItem(MT_KEY) || "{}")); } catch { /* stato illeggibile: si riparte */ }
   return d;
 })();
@@ -5513,6 +5513,7 @@ function mtRenderControls() {
     return `<div class="mt-slot" data-slot="${i}">${id ? chip(mt.people[id]) : i + 1}</div>`;
   }).join("")}</div>`).join("");
   box.innerHTML = `<div class="cmp-row">
+      ${sel("style", o([["mountain", "Montagna"], ["tree", "Albero di Natale"]], mt.style), "Stile")}
       ${sel("n", o(Array.from({ length: MT_MAX - 1 }, (_, i) => [i + 2, `${i + 2} (${mtTotal(i + 2)} QB)`]), mt.n), "Numero di file")}
       ${sel("season", seasonOptions().replace(`value="${mt.season}"`, `value="${mt.season}" selected`), "Quarterback della stagione")}
       ${sel("img", o([["photo", "Foto"], ["logo", "Logo squadra"]], mt.img), "Immagine")}
@@ -5556,7 +5557,7 @@ function mtRenderControls() {
   });
   box.addEventListener("change", async (e) => {
     const key = e.target.dataset.mt;
-    if (!["n", "season", "img", "nums"].includes(key)) return;
+    if (!["style", "n", "season", "img", "nums"].includes(key)) return;
     mt[key] = key === "n" || key === "season" ? Number(e.target.value) : e.target.value;
     if (key === "season") { mtSave(); await loadMountain(); return; }
     mtUpdate();
@@ -5638,6 +5639,7 @@ function mtCard(p, k, c) {
   return html;
 }
 function renderMountainStage(stage, wide) {
+  if (mt.style === "tree") return renderTreeStage(stage, wide);
   const { W, H, root } = stage, n = mt.n;
   // geometria: in 16:9 titolo a sinistra e montagna a destra; in 9:16 titolo sopra (su una riga se ci sta) e montagna nello spazio che resta
   const tx = 72, ty = wide ? 150 : 250, ref = STYLES.week.ref[1];
@@ -5679,10 +5681,109 @@ function renderMountainStage(stage, wide) {
     </div>`;
   fitPreview(stage);
 }
+// Stile "Albero di Natale": stessa classifica, i QB sono palle appese a un abete (sfondo notte, stella arancio in cima).
+/** Titolo su 1, 2 o 3 righe: la divisione che permette il corpo più grande. */
+function mtTreeTitle(text, fit, maxLines) {
+  const w = text.split(/\s+/).filter(Boolean), join = (a, b) => w.slice(a, b).join(" ");
+  const opts = [[text]];
+  for (let i = 1; i < w.length; i++) {
+    opts.push([join(0, i), join(i)]);
+    if (maxLines > 2) for (let j = i + 1; j < w.length; j++) opts.push([join(0, i), join(i, j), join(j)]);
+  }
+  return opts.sort((a, b) => fit(b) - fit(a) || a.length - b.length)[0];
+}
+function mtTreeBackground(W, H, { cx, top, rowH, cw, n, apex, floor }) {
+  const pt = (list) => list.map((p) => p.map((v) => v.toFixed(1)).join(",")).join(" ");
+  const poly = (list, fill) => `<polygon points="${pt(list)}" fill="${fill}"/>`;
+  let tree = poly([[cx - cw * 0.3, floor - rowH * 0.5], [cx + cw * 0.3, floor - rowH * 0.5], [cx + cw * 0.3, H], [cx - cw * 0.3, H]], "#6b4326");
+  // balze dal basso verso l'alto: ognuna copre l'attacco di quella sotto; orlo a punte
+  for (let r = n - 1; r >= 0; r--) {
+    const yb = top + (r + 1) * rowH + rowH * 0.1, yt = r ? top + r * rowH - rowH * 0.3 : apex;
+    const hb = ((r + 1) * cw) / 2 + Math.min(cw * 0.28, 60), ht = r ? ((r * cw) / 2) * 0.72 : 0, teeth = (r + 2) * 2, d = rowH * 0.1;
+    const hem = Array.from({ length: teeth * 2 + 1 }, (_, i) => [cx + hb - (2 * hb * i) / (teeth * 2), yb - (i % 2 ? 0 : d)]);
+    tree += poly([[cx - ht, yt], [cx + ht, yt], ...hem], r % 2 ? "#1b6b45" : "#237a50");
+  }
+  const R = Math.min(rowH * 0.36, 62);
+  tree += poly(Array.from({ length: 10 }, (_, i) => { const a = -Math.PI / 2 + (i * Math.PI) / 5, q = i % 2 ? R * 0.45 : R; return [cx + q * Math.cos(a), apex + q * Math.sin(a)]; }), MT_ORANGE);
+  // neve: posizioni fisse (stessa grafica a ogni render)
+  let seed = 7;
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const flakes = Array.from({ length: 110 }, () => [rnd() * W, rnd() * H, 2 + rnd() * 5]).filter(([x, y]) => (W > H ? x > 840 || y > 640 : y > 580 || y < 130)).map(([x, y, r]) => `<circle cx="${x.toFixed(0)}" cy="${y.toFixed(0)}" r="${r.toFixed(1)}"/>`).join("");
+  return `<svg class="gfx-bg" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <defs><pattern id="xm-${++bgSeq}" patternUnits="userSpaceOnUse" width="192.8" height="${H}" patternTransform="skewX(-29.12)"><rect x="25.5" y="0" width="79.4" height="${H}" fill="#182a58"/></pattern></defs>
+      <rect width="${W}" height="${H}" fill="${MT_NAVY}"/><rect width="${W * 2}" height="${H}" x="${-W / 2}" fill="url(#xm-${bgSeq})"/>
+      <g fill="#ffffff" opacity="0.45">${flakes}</g>
+      <path d="M0 ${floor + 14} Q ${W * 0.22} ${floor - 34} ${W * 0.5} ${floor + 8} T ${W} ${floor - 4} V ${H} H 0 Z" fill="#c9d3e6"/>
+      ${tree}
+      <path d="M0 ${floor + 52} Q ${W * 0.3} ${floor + 6} ${W * 0.62} ${floor + 34} T ${W} ${floor + 26} V ${H} H 0 Z" fill="#ffffff"/>
+    </svg>`;
+}
+function mtBall(p, num, c, d) {
+  const cx = c.x + c.w / 2, x = cx - d / 2, y = c.y + c.h - d, b = Math.max(3, d * 0.03);
+  const rect = (l, t, w, h, col) => `<div class="g-cell" style="left:${l}px;top:${t}px;width:${w}px;height:${h}px;background:${col}"></div>`;
+  const disc = (mx, my, D, col) => `<div class="g-cell g-round" style="left:${mx - D / 2}px;top:${my - D / 2}px;width:${D}px;height:${D}px;background:${col}"></div>`;
+  const my = y + d / 2, first = num === 0, capW = d * 0.2, capH = d * 0.09;
+  let html = rect(cx - 1.5, y - capH - d * 0.09, 3, d * 0.1, MT_ORANGE) + rect(cx - capW / 2, y - capH * 0.7, capW, capH, MT_ORANGE);
+  if (!p) return `${html}${disc(cx, my, d, "#3f8f68")}${disc(cx, my, d - 2 * b, "#155236")}${T("cmpLast", "?", cx, y + d * 0.31, "center", { color: "#7fb99b", scale: (d * 0.38) / STYLES.cmpLast.ref[1] })}`;
+  const t = mtTeam(p), D = d - 2 * b, ph = D * 0.84, pw = ph * (600 / 436), sh = d * 0.225, sy = y + d * 0.67;
+  html += disc(cx, my, d, first ? MT_ORANGE : "#ffffff") + disc(cx, my, D, t ? cellColor(t) : "#5b616e");
+  if (mt.img === "logo") {
+    const s = d * 0.58;
+    if (t) html += `<img class="g-logo" crossorigin="anonymous" src="${teamLogoUrl(t, 300, true)}" alt="" draggable="false" style="left:${cx - s / 2}px;top:${y + d * 0.42 - s / 2}px;width:${s}px;height:${s}px">`;
+  } else html += `<div class="g-clip g-round" style="position:absolute;overflow:hidden;left:${cx - D / 2}px;top:${my - D / 2}px;width:${D}px;height:${D}px">
+      <img class="g-logo" crossorigin="anonymous" src="${mtHeadshot(p.id)}" alt="" draggable="false" onerror="this.remove()" style="left:${(D - pw) / 2}px;top:${D * 0.84 - ph}px;width:${pw}px;height:${ph}px"></div>`;
+  // targhetta col nome, bollini con posizione e logo
+  const cap = sh * 0.56, lw = Math.min(c.w - 6, d * 1.02);
+  html += rect(cx - lw / 2, sy, lw, sh, MT_NAVY) + T("cmpLast", (p.last || p.name).toUpperCase(), cx, sy + (sh - cap) / 2, "center", { color: "#ffffff", scale: cap / STYLES.cmpLast.ref[1], maxW: lw - 10 });
+  const bd = d * 0.27, by = y + d * 0.17, bx = d * 0.4;
+  if (mt.nums === "yes") html += disc(cx - bx, by, bd, first ? MT_ORANGE : "#ffffff") + T("cmpLast", String(num + 1), cx - bx, by - bd * 0.27, "center", { color: MT_NAVY, scale: (bd * 0.54) / STYLES.cmpLast.ref[1] });
+  if (t && mt.img !== "logo") html += `${disc(cx + bx, by, bd, "#ffffff")}<img class="g-logo" crossorigin="anonymous" src="${teamLogoUrl(t, 160)}" alt="" draggable="false" style="left:${cx + bx - bd * 0.39}px;top:${by - bd * 0.39}px;width:${bd * 0.78}px;height:${bd * 0.78}px">`;
+  return html;
+}
+function renderTreeStage(stage, wide) {
+  const { W, H, root } = stage, n = mt.n, tx = 72, ty = wide ? 150 : 250, ref = STYLES.week.ref[1];
+  const title = ovr("title", "ALBERO DI NATALE DEI QB"), sub = ovr("sub", sb.week ? `WEEK ${sb.week}` : `STAGIONE ${curSeason()}`);
+  const capMax = wide ? 100 : 104, fitW = (maxW) => (ls) => Math.min(capMax / ref, ...ls.map((l) => maxW / inkWidth("week", l)));
+  // spazio per il titolo: in 9:16 sopra l'albero, in 16:9 a sinistra
+  let lines = title && !wide ? mtTreeTitle(title, fitW(W - 2 * tx), 2) : [];
+  const headEnd = wide ? 0 : ty + lines.length * ref * fitW(W - 2 * tx)(lines) * 1.32 + 75;
+  const floor = wide ? 1000 : 1700, space = floor - (wide ? 24 : headEnd);
+  const rowH = Math.min(wide ? 250 : 300, space / (n + 0.95), wide ? 999 : ((W - 100) / n) * 1.16);
+  const d = rowH * 0.8, cw = wide ? rowH * 0.98 : Math.min((W - 100) / n, rowH * 0.98);
+  const top = floor - rowH * 0.18 - n * rowH, apex = top - rowH * 0.32, cx = wide ? Math.min(1270, W - 80 - (n * cw) / 2) : W / 2;
+  const hits = [];
+  let balls = "";
+  for (let r = 0; r < n; r++) {
+    const first = mtTotal(r);
+    let idx = Array.from({ length: r + 1 }, (_, j) => first + j);
+    if (r === n - 1 && r > 0 && idx.some((k) => mt.slots[k])) idx = idx.filter((k) => mt.slots[k]);
+    idx.forEach((k, j) => {
+      const c = { k, x: cx - (idx.length * cw) / 2 + j * cw, y: top + r * rowH, w: cw, h: rowH * 0.98 };
+      hits.push(c);
+      balls += mtBall(mt.people[mt.slots[k]], first + j, c, d);
+    });
+  }
+  mtHits[wide ? "mountain" : "mountainTall"] = hits;
+  const edge = (y) => Math.min(cx - rowH * 0.4, ...hits.filter((c) => c.y < y).map((c) => c.x - Math.min(cw * 0.28, 60)));
+  const maxW = wide ? edge(ty + 3 * capMax * 1.32 + 70) - tx - 40 : W - 2 * tx, fit = fitW(maxW);
+  if (wide && title) lines = mtTreeTitle(title, fit, 3);
+  const sc = fit(lines), lh = ref * sc * 1.32, end = ty + lh * lines.length;
+  root.style.width = `${W}px`;
+  root.style.height = `${H}px`;
+  root.innerHTML = `${mtTreeBackground(W, H, { cx, top, rowH, cw, n, apex, floor })}
+    <div class="gfx-layer" style="width:${W}px;height:${H}px">
+      <img class="g-logo" src="assets/img/logo-5dwn.png" alt="5DWN" draggable="false" style="left:${tx}px;top:${ty - (wide ? 76 : 90)}px;width:${wide ? 135 : 170}px;height:${wide ? 32.42 : 40.8}px">
+      ${lines.map((l, i) => T("week", l, tx, ty + i * lh, "left", { color: "#ffffff", scale: sc })).join("")}
+      ${rectBar([tx, end + 4, 77, 5], MT_ORANGE)}
+      ${sub ? T("cmpSub", sub, tx, end + 34, "left", { color: "#ffffff", scale: (wide ? 30 : 38) / STYLES.cmpSub.ref[1], maxW }) : ""}
+      ${balls}
+    </div>`;
+  fitPreview(stage);
+}
 for (const [id, name, suf] of [["dl-mountain", "mountain", ""], ["dl-mountain-tall", "mountainTall", "-storia"]]) {
   document.getElementById(id).addEventListener("click", () => {
     if (!mtReady) return;
-    const slug = `${overrides.mountain?.title || "qb-mountain"}-${overrides.mountain?.sub || (sb.week ? `week-${sb.week}` : curSeason())}`.toLowerCase().normalize("NFD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60);
+    const slug = `${overrides.mountain?.title || (mt.style === "tree" ? "albero-di-natale-dei-qb" : "qb-mountain")}-${overrides.mountain?.sub || (sb.week ? `week-${sb.week}` : curSeason())}`.toLowerCase().normalize("NFD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60);
     exportPng(stages[name], `5dwn-${slug}${suf}.png`);
   });
 }

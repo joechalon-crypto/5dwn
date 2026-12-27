@@ -144,6 +144,7 @@
 .gt-cmp-val { font-family: "Archivo", sans-serif; font-stretch: 62.5%; font-weight: 700; color: #111111; }
 .gt-cmp-note { font-family: "Archivo", sans-serif; font-stretch: 100%; font-weight: 400; font-style: italic; }
 .g-clip img { max-width: none; }
+.g-round { border-radius: 50%; }
 .g-cover { object-fit: cover; }
 /* Template Giocatore */
 .gt-p-name { font-family: "Archivo Bold", sans-serif; font-weight: 700; font-stretch: 100%; color: #111111; text-shadow: 0 0 28px rgba(255, 255, 255, 0.9); }

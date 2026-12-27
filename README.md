@@ -209,7 +209,8 @@ passo e dimensione si riducono. Stato salvato nel browser (`5dwn:tiers`).
 quarterback su una montagna, 1 in vetta e uno in più per fila, da 2 a 8 file. QB dalla riserva della stagione scelta
 (anche passate, mescolabili) con trascinamento o tocco, pure sull'anteprima; tra due caselle si scambiano. Caselle
 vuote = "?" (la vetta può restare vacante); ultima fila incompleta: centrata senza vuoti. Foto o logo, numero di
-posizione sì/no. Prima proposta per passer rating. Stato nel browser (`5dwn:mountain`).
+posizione sì/no. Prima proposta per passer rating. Stile "Albero di Natale": stessa classifica, QB su palle appese a un
+abete (`renderTreeStage`; tondi nel PNG con la classe `g-round`). Stato nel browser (`5dwn:mountain`).
 
 **Template 11 — Grafica libera** (`?t=grafica-libera`): cornice 5DWN (sfondo, logo, titolo,
 sottotitolo, footer da "Testi personalizzati") con un contenuto scritto a mano, scelto da
