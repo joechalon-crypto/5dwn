@@ -210,7 +210,9 @@ quarterback su una montagna, 1 in vetta e uno in più per fila, da 2 a 8 file. Q
 (anche passate, mescolabili) con trascinamento o tocco, pure sull'anteprima; tra due caselle si scambiano. Caselle
 vuote = "?" (la vetta può restare vacante); ultima fila incompleta: centrata senza vuoti. Foto o logo, numero di
 posizione sì/no. Prima proposta per passer rating. Stile "Albero di Natale": stessa classifica, QB su palle appese a un
-abete (`renderTreeStage`; tondi nel PNG con la classe `g-round`). Stato nel browser (`5dwn:mountain`).
+abete (`renderTreeStage`; tondi nel PNG con la classe `g-round`). Video MP4 (H.264, 30 fps, senza audio): le
+file entrano in dissolvenza ogni x secondi, dal basso o dalla vetta (`mtTimeline`, `mtExportVideo`; codifica WebCodecs e
+contenitore in `assets/js/mp4.js`; Chrome o Safari). Stato nel browser (`5dwn:mountain`).
 
 **Template 11 — Grafica libera** (`?t=grafica-libera`): cornice 5DWN (sfondo, logo, titolo,
 sottotitolo, footer da "Testi personalizzati") con un contenuto scritto a mano, scelto da

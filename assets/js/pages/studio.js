@@ -5,8 +5,9 @@
 // "NFL Calendar-selection (1).png" (riportato a 1920×1080).
 // ============================================================================
 
-import { renderChrome, loading, showError, esc, espnImg, weekLabel, weekRange, tvItalia, dayKey } from "../ui.js?v=202612272009";
-import { getScoreboard, getQ4Week, getWeek, getStandings, getSummary, getPlayerMedia, getWebPhotos, getTeams, getSchedule, getRoster, getGamelog, getQuarterSplits, getAthleteRanking, getTeamSeason, getQualified, getRankPool, getSeasonQBs, getEventTeamStats, getSeasonPlayers, getTeamHistory, getTeamStaff, getWikiPhoto, setCurrentSeason, currentWeekIndex, getAthlete, getCareerStats, getWikiCareer, searchPlayers, searchWikiPlayers, getCareerLeaders } from "../api.js?v=202612272009";
+import { renderChrome, loading, showError, esc, espnImg, weekLabel, weekRange, tvItalia, dayKey } from "../ui.js?v=202612272026";
+import { getScoreboard, getQ4Week, getWeek, getStandings, getSummary, getPlayerMedia, getWebPhotos, getTeams, getSchedule, getRoster, getGamelog, getQuarterSplits, getAthleteRanking, getTeamSeason, getQualified, getRankPool, getSeasonQBs, getEventTeamStats, getSeasonPlayers, getTeamHistory, getTeamStaff, getWikiPhoto, setCurrentSeason, currentWeekIndex, getAthlete, getCareerStats, getWikiCareer, searchPlayers, searchWikiPlayers, getCareerLeaders } from "../api.js?v=202612272026";
+import { encodeMp4 } from "../mp4.js?v=202612272026";
 
 renderChrome("");
 
@@ -916,7 +917,8 @@ function loadImage(src) {
   });
 }
 
-async function drawStage(stage) {
+/** Disegna la grafica su canvas; keep(el) = solo alcuni elementi, bg = false senza sfondo (livelli del video). */
+async function drawStage(stage, { keep, bg: withBg = true } = {}) {
   const { root, W, H } = stage;
   await document.fonts.ready;
   // immagini ancora in caricamento (foto, loghi): si aspettano, al massimo 8 secondi, così finiscono nel PNG
@@ -941,11 +943,12 @@ async function drawStage(stage) {
   const svg = root.querySelector(".gfx-bg");
   const xml = new XMLSerializer().serializeToString(svg).replace("<svg ", `<svg width="${W}" height="${H}" `);
   const bg = await loadImage(URL.createObjectURL(new Blob([xml], { type: "image/svg+xml" })));
-  c.drawImage(bg, 0, 0, W, H);
+  if (withBg) c.drawImage(bg, 0, 0, W, H);
 
   // 2) elementi nell'ordine del documento (rettangoli, loghi, testi)
   const els = root.querySelectorAll(".g-cell, .g-band, .g-bar, .g-sep, .g-dash, .g-photo, .g-tape, img, .gt");
   for (const el of els) {
+    if (keep && !keep(el)) continue;
     if (el.closest(".g-photo") && !el.classList.contains("g-photo")) continue; // disegnati insieme alla cornice
     if (el.classList.contains("g-photo") || el.classList.contains("g-tape")) {
       drawRotated(c, el);
@@ -5451,7 +5454,7 @@ const MT_KEY = "5dwn:mountain", MT_MAX = 8;
 const MT_NAVY = "#13224a", MT_ORANGE = "#f7b263";
 const mtTotal = (n) => (n * (n + 1)) / 2;
 const mt = (() => {
-  const d = { style: "mountain", n: 5, season: 0, img: "photo", nums: "yes", slots: null, people: {} };
+  const d = { style: "mountain", n: 5, season: 0, img: "photo", nums: "yes", vSec: 1, vDir: "up", vEnd: 3, slots: null, people: {} };
   try { Object.assign(d, JSON.parse(localStorage.getItem(MT_KEY) || "{}")); } catch { /* stato illeggibile: si riparte */ }
   return d;
 })();
@@ -5520,6 +5523,11 @@ function mtRenderControls() {
       ${sel("nums", o([["yes", "Sì"], ["no", "No"]], mt.nums), "Numero di posizione")}
       <button type="button" class="btn" data-mt="auto">Riempi per passer rating</button>
       <button type="button" class="btn" data-mt="clear">Svuota</button></div>
+    <div class="cmp-row">
+      ${sel("vSec", o([0.5, 1, 1.5, 2, 3, 4, 5, 7, 10].map((v) => [v, v === 1 ? "1 secondo" : `${String(v).replace(".", ",")} secondi`]), mt.vSec), "Video: una fila ogni")}
+      ${sel("vDir", o([["up", "Dal basso alla vetta"], ["down", "Dalla vetta in giù"]], mt.vDir), "Video: ordine")}
+      ${sel("vEnd", o([1, 2, 3, 5, 8, 10].map((v) => [v, v === 1 ? "1 secondo" : `${v} secondi`]), mt.vEnd), "Video: fermo finale")}
+      <button type="button" class="btn" data-mt="play">Prova animazione</button></div>
     <span class="fl-hint">Trascina i quarterback nelle caselle, anche direttamente sull'anteprima. Da una casella all'altra si scambiano di posto. Da telefono: tocca il quarterback, poi la casella. La vetta può restare vuota.</span>
     <div class="tt-zone tt-pool mt-pool" data-slot="pool"><span class="select-label">Quarterback ${mt.season} (${pool.length})</span><div class="tt-logos">${pool.map(chip).join("")}</div></div>
     <div class="mt-pyr">${rows}</div>`;
@@ -5551,14 +5559,15 @@ function mtRenderControls() {
   box.addEventListener("click", (e) => {
     const act = e.target.dataset.mt;
     if (act === "auto") { mtAutofill(); mtPicked = null; mtUpdate(); return; }
+    if (act === "play") { mtPlay(); return; }
     if (act === "clear") { mt.slots.fill(null); mtPicked = null; mtUpdate(); return; }
     const k = slotOf(e.target);
     if (k !== undefined) tap(k, e.target.closest(".mt-qb")?.dataset.id);
   });
   box.addEventListener("change", async (e) => {
     const key = e.target.dataset.mt;
-    if (!["style", "n", "season", "img", "nums"].includes(key)) return;
-    mt[key] = key === "n" || key === "season" ? Number(e.target.value) : e.target.value;
+    if (!["style", "n", "season", "img", "nums", "vSec", "vDir", "vEnd"].includes(key)) return;
+    mt[key] = ["n", "season", "vSec", "vEnd"].includes(key) ? Number(e.target.value) : e.target.value;
     if (key === "season") { mtSave(); await loadMountain(); return; }
     mtUpdate();
   });
@@ -5655,6 +5664,7 @@ function renderMountainStage(stage, wide) {
   const hits = [];
   let cards = "";
   for (let r = 0; r < n; r++) {
+    cards += `<div data-mtrow="${r}">`; // una fila = un livello del video
     const first = mtTotal(r);
     let idx = Array.from({ length: r + 1 }, (_, j) => first + j);
     // ultima fila riempita solo in parte: si mostrano quelli che ci sono, centrati
@@ -5664,6 +5674,7 @@ function renderMountainStage(stage, wide) {
       hits.push(c);
       cards += mtCard(mt.people[mt.slots[k]], first + j, c);
     });
+    cards += "</div>";
   }
   mtHits[wide ? "mountain" : "mountainTall"] = hits;
   // 16:9: il titolo si ferma prima della montagna e delle caselle che ha accanto (fino a y 490, sottotitolo compreso)
@@ -5754,6 +5765,7 @@ function renderTreeStage(stage, wide) {
   const hits = [];
   let balls = "";
   for (let r = 0; r < n; r++) {
+    balls += `<div data-mtrow="${r}">`; // una fila = un livello del video
     const first = mtTotal(r);
     let idx = Array.from({ length: r + 1 }, (_, j) => first + j);
     if (r === n - 1 && r > 0 && idx.some((k) => mt.slots[k])) idx = idx.filter((k) => mt.slots[k]);
@@ -5762,6 +5774,7 @@ function renderTreeStage(stage, wide) {
       hits.push(c);
       balls += mtBall(mt.people[mt.slots[k]], first + j, c, d);
     });
+    balls += "</div>";
   }
   mtHits[wide ? "mountain" : "mountainTall"] = hits;
   const edge = (y) => Math.min(cx - rowH * 0.4, ...hits.filter((c) => c.y < y).map((c) => c.x - Math.min(cw * 0.28, 60)));
@@ -5780,12 +5793,72 @@ function renderTreeStage(stage, wide) {
     </div>`;
   fitPreview(stage);
 }
-for (const [id, name, suf] of [["dl-mountain", "mountain", ""], ["dl-mountain-tall", "mountainTall", "-storia"]]) {
-  document.getElementById(id).addEventListener("click", () => {
-    if (!mtReady) return;
-    const slug = `${overrides.mountain?.title || (mt.style === "tree" ? "albero-di-natale-dei-qb" : "qb-mountain")}-${overrides.mountain?.sub || (sb.week ? `week-${sb.week}` : curSeason())}`.toLowerCase().normalize("NFD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60);
-    exportPng(stages[name], `5dwn-${slug}${suf}.png`);
+// ---- Video: la grafica senza QB, poi ogni fila entra in dissolvenza ogni vSec secondi; alla fine resta ferma.
+const MTV = { fps: 30, intro: 0.7, fade: 0.6 };
+/** Tempi in secondi: inizio della dissolvenza di ogni fila e durata totale. */
+function mtTimeline() {
+  const fade = Math.min(MTV.fade, mt.vSec);
+  const start = Array.from({ length: mt.n }, (_, r) => MTV.intro + (mt.vDir === "up" ? mt.n - 1 - r : r) * mt.vSec);
+  return { fade, start, total: MTV.intro + (mt.n - 1) * mt.vSec + fade + mt.vEnd };
+}
+const mtEase = (p) => { const x = Math.min(1, Math.max(0, p)); return x * x * (3 - 2 * x); };
+/** Prova direttamente sull'anteprima, con gli stessi tempi del video. */
+function mtPlay() {
+  if (!mtReady) return;
+  const { fade, start } = mtTimeline(), st = stages[fmt === "tall" ? "mountainTall" : "mountain"];
+  st.wrap.scrollIntoView({ block: "center", behavior: "smooth" });
+  st.root.querySelectorAll("[data-mtrow]").forEach((el) => {
+    el.getAnimations().forEach((x) => x.cancel());
+    el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: fade * 1000, delay: start[+el.dataset.mtrow] * 1000, easing: "ease-in-out", fill: "backwards" });
   });
+}
+let mtBusy = false;
+async function mtExportVideo(stage, name) {
+  if (mtBusy || !mtReady) return;
+  mtBusy = true;
+  const btns = document.querySelectorAll("#dl-mountain-video, #dl-mountain-tall-video");
+  btns.forEach((b) => (b.disabled = true));
+  const say = (t) => { status.textContent = t; btns.forEach((b) => (b.textContent = mtBusy ? t : "Scarica video MP4")); };
+  try {
+    say("Preparo il video…");
+    const { fade, start, total } = mtTimeline(), rowOf = (el) => el.closest("[data-mtrow]")?.dataset.mtrow;
+    const base = await drawStage(stage, { keep: (el) => rowOf(el) === undefined });
+    const rows = [];
+    for (let r = 0; r < start.length; r++) rows.push(await drawStage(stage, { bg: false, keep: (el) => rowOf(el) === String(r) }));
+    const blob = await encodeMp4({
+      W: stage.W, H: stage.H, fps: MTV.fps, frames: Math.round(total * MTV.fps),
+      draw: (c, i) => {
+        c.globalAlpha = 1;
+        c.drawImage(base, 0, 0);
+        rows.forEach((cv, r) => { const a = mtEase((i / MTV.fps - start[r]) / fade); if (a > 0) { c.globalAlpha = a; c.drawImage(cv, 0, 0); } });
+      },
+      onProgress: (p) => say(`Creo il video… ${Math.round(p * 100)}%`),
+    });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+    mtBusy = false;
+    say(`Scaricato: ${name} (${total.toFixed(1).replace(".", ",")} secondi)`);
+  } catch (err) {
+    console.error(err);
+    mtBusy = false;
+    say(err.message === "no-h264" ? "Questo browser non crea video MP4: usa Chrome o Safari aggiornati." : "Video non riuscito: riprova.");
+  } finally {
+    mtBusy = false;
+    btns.forEach((b) => (b.disabled = false));
+  }
+}
+const mtFile = () => {
+  const slug = `${overrides.mountain?.title || (mt.style === "tree" ? "albero-di-natale-dei-qb" : "qb-mountain")}-${overrides.mountain?.sub || (sb.week ? `week-${sb.week}` : curSeason())}`.toLowerCase().normalize("NFD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60);
+  return `5dwn-${slug}`;
+};
+for (const [id, name, suf] of [["dl-mountain", "mountain", ""], ["dl-mountain-tall", "mountainTall", "-storia"]]) {
+  document.getElementById(id).addEventListener("click", () => mtReady && exportPng(stages[name], `${mtFile()}${suf}.png`));
+  document.getElementById(`${id}-video`).addEventListener("click", () => mtExportVideo(stages[name], `${mtFile()}${suf}.mp4`));
 }
 
 // ---------------------------------------------------------------------------- template Grafica libera
