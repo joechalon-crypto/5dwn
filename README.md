@@ -205,6 +205,12 @@ riserva nei tier (anche direttamente sull'anteprima); lasciate sopra un logo van
 nella riserva si tolgono; da telefono: tocco sul logo e poi sulla zona. Con tanti loghi in un tier
 passo e dimensione si riducono. Stato salvato nel browser (`5dwn:tiers`).
 
+**Template 17 — QB Mountain** (`?t=qb-mountain`, 16:9 e 9:16; idea "Mahomes Mountain" di Nick Wright): piramide di
+quarterback su una montagna, 1 in vetta e uno in più per fila, da 2 a 8 file. QB dalla riserva della stagione scelta
+(anche passate, mescolabili) con trascinamento o tocco, pure sull'anteprima; tra due caselle si scambiano. Caselle
+vuote = "?" (la vetta può restare vacante); ultima fila incompleta: centrata senza vuoti. Foto o logo, numero di
+posizione sì/no. Prima proposta per passer rating. Stato nel browser (`5dwn:mountain`).
+
 **Template 11 — Grafica libera** (`?t=grafica-libera`): cornice 5DWN (sfondo, logo, titolo,
 sottotitolo, footer da "Testi personalizzati") con un contenuto scritto a mano, scelto da
 **Contenuto**: *Tabella* (1-8 righe, 1-4 colonne di valori, intestazioni, squadra per riga con logo e

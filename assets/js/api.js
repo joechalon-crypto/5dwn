@@ -1090,6 +1090,13 @@ export const getRankPool = (pool, season, opts) =>
     for (const f of fields) all.filter((q) => q.stats[f] > 0).sort((x, y) => y.stats[f] - x.stats[f]).slice(0, top).forEach((q) => keep.set(q.id, q));
     return [...keep.values()].map((q) => ({ id: q.id, name: q.name, stats: Object.fromEntries(Object.entries(q.stats).filter(([k]) => /^(general|passing|rushing|receiving|defensive|defensiveinterceptions)\./.test(k))) }));
   }, opts);
+/** Quarterback di una stagione, dal più utilizzato: tentativi, passer rating e partite (QB Mountain). */
+export const getSeasonQBs = (season, opts) =>
+  cached(`qbs:${season || "now"}`, seasonTtl(season, TTL.rankings), async () =>
+    (await loadQualified("offense:passing", "passing.passingAttempts", season, false))
+      .filter((q) => q.pos === "QB" && q.stats["passing.passingAttempts"] > 0)
+      .sort((a, b) => b.stats["passing.passingAttempts"] - a.stats["passing.passingAttempts"]).slice(0, 64)
+      .map((q) => ({ id: q.id, name: q.name, last: q.last || q.name.split(" ").slice(1).join(" "), teamId: q.teamId, att: q.stats["passing.passingAttempts"], rtg: q.stats["passing.QBRating"] || 0, games: q.stats["general.gamesPlayed"] || 0 })), opts);
 /** Tutti i giocatori con statistiche in una stagione (passaggi, corse, ricezioni, difesa): per le tendine storiche. */
 export const getSeasonPlayers = (season, opts) =>
   cached(`splayers:${season}`, seasonTtl(season, TTL.rankings), async () => {

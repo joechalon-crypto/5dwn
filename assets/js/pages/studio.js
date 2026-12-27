@@ -5,8 +5,8 @@
 // "NFL Calendar-selection (1).png" (riportato a 1920×1080).
 // ============================================================================
 
-import { renderChrome, loading, showError, esc, espnImg, weekLabel, weekRange, tvItalia, dayKey } from "../ui.js?v=202612221851";
-import { getScoreboard, getQ4Week, getWeek, getStandings, getSummary, getPlayerMedia, getWebPhotos, getTeams, getSchedule, getRoster, getGamelog, getQuarterSplits, getAthleteRanking, getTeamSeason, getQualified, getRankPool, getEventTeamStats, getSeasonPlayers, getTeamHistory, getTeamStaff, getWikiPhoto, setCurrentSeason, currentWeekIndex, getAthlete, getCareerStats, getWikiCareer, searchPlayers, searchWikiPlayers, getCareerLeaders } from "../api.js?v=202612221851";
+import { renderChrome, loading, showError, esc, espnImg, weekLabel, weekRange, tvItalia, dayKey } from "../ui.js?v=202612271555";
+import { getScoreboard, getQ4Week, getWeek, getStandings, getSummary, getPlayerMedia, getWebPhotos, getTeams, getSchedule, getRoster, getGamelog, getQuarterSplits, getAthleteRanking, getTeamSeason, getQualified, getRankPool, getSeasonQBs, getEventTeamStats, getSeasonPlayers, getTeamHistory, getTeamStaff, getWikiPhoto, setCurrentSeason, currentWeekIndex, getAthlete, getCareerStats, getWikiCareer, searchPlayers, searchWikiPlayers, getCareerLeaders } from "../api.js?v=202612271555";
 
 renderChrome("");
 
@@ -27,6 +27,8 @@ const stages = {
   team: { root: document.getElementById("gfx-team"), wrap: document.getElementById("preview-team"), W: 1920, H: 1080 },
   player: { root: document.getElementById("gfx-player"), wrap: document.getElementById("preview-player"), W: 1920, H: 1080 },
   tiers: { root: document.getElementById("gfx-tiers"), wrap: document.getElementById("preview-tiers"), W: 1920, H: 1080 },
+  mountain: { root: document.getElementById("gfx-mountain"), wrap: document.getElementById("preview-mountain"), W: 1920, H: 1080 },
+  mountainTall: { root: document.getElementById("gfx-mountain-tall"), wrap: document.getElementById("preview-mountain-tall"), W: 1080, H: 1920 },
   multisched: { root: document.getElementById("gfx-multisched"), wrap: document.getElementById("preview-multisched"), W: 1920, H: 1080 },
   free: { root: document.getElementById("gfx-free"), wrap: document.getElementById("preview-free"), W: 1920, H: 1080 },
   tag: { root: document.getElementById("gfx-tag"), wrap: document.getElementById("preview-tag"), W: 1504, H: 396 },
@@ -303,7 +305,7 @@ const G_TALL = {
 let G = G_WIDE; // geometria attiva (impostata da renderStage)
 
 // Template attivo: "calendar" (orari + TV) o "results" (punteggi finali, solo partite concluse).
-let tpl = { risultati: "results", classifiche: "standings", partita: "game", giocatore: "player", squadra: "team", confronto: "compare", "confronto-squadre": "tcompare", "confronto-stat": "statsplit", "confronto-stat-team": "teamsplit", "playoff-picture": "playoff", "grafica-libera": "free", "calendari-confronto": "multisched", tiers: "tiers", "ordine-draft": "draft", "tag-risultato": "tag", palmares: "career" }[new URLSearchParams(location.search).get("t")] || "calendar";
+let tpl = { risultati: "results", classifiche: "standings", partita: "game", giocatore: "player", squadra: "team", confronto: "compare", "confronto-squadre": "tcompare", "confronto-stat": "statsplit", "confronto-stat-team": "teamsplit", "playoff-picture": "playoff", "grafica-libera": "free", "calendari-confronto": "multisched", tiers: "tiers", "qb-mountain": "mountain", "ordine-draft": "draft", "tag-risultato": "tag", palmares: "career" }[new URLSearchParams(location.search).get("t")] || "calendar";
 const SCORE_WIN = "#111111", SCORE_LOSE = "#b9bec8", DASH = "#000000";
 
 // Formato mostrato in anteprima: "wide" (16:9) o "tall" (storie IG 9:16).
@@ -333,6 +335,7 @@ const OV_FIELDS = {
   free: { title: true, sub: true, foot: true },
   multisched: { title: true, sub: true, foot: true },
   tiers: { title: true, sub: true },
+  mountain: { title: true, sub: true },
   game: {},
 };
 // Testi senza valore automatico: vanno sempre scritti (Confronto giocatori).
@@ -390,6 +393,7 @@ function applyVisibility() {
     else if (el.classList.contains("tpl-free")) ok = tpl === "free";
     else if (el.classList.contains("tpl-multisched")) ok = tpl === "multisched";
     else if (el.classList.contains("tpl-tiers")) ok = tpl === "tiers";
+    else if (el.classList.contains("tpl-mountain")) ok = tpl === "mountain" && el.dataset.fmt === fmt;
     else if (el.classList.contains("tpl-tcompare")) ok = tpl === "tcompare" && tc.n > 1; // per ora solo 16:9
     else if (el.classList.contains("tpl-tfocus")) ok = tpl === "tcompare" && tc.n === 1;
     else ok = (tpl === "calendar" || tpl === "results") && el.dataset.fmt === fmt;
@@ -402,6 +406,7 @@ function applyVisibility() {
   gameSelect.closest(".select-field").hidden = !(isGameLike() || tpl === "tag");
   document.querySelectorAll(".draft-only").forEach((el) => (el.hidden = tpl !== "draft"));
   document.querySelectorAll(".tiers-only").forEach((el) => (el.hidden = tpl !== "tiers"));
+  document.querySelectorAll(".mountain-only").forEach((el) => (el.hidden = tpl !== "mountain"));
   document.querySelectorAll(".multisched-only").forEach((el) => (el.hidden = tpl !== "multisched"));
   document.querySelectorAll(".free-only").forEach((el) => (el.hidden = tpl !== "free"));
   document.querySelectorAll(".statsplit-only").forEach((el) => (el.hidden = tpl !== "statsplit"));
@@ -411,7 +416,7 @@ function applyVisibility() {
   document.querySelectorAll(".tfocus-only").forEach((el) => (el.hidden = !(tpl === "tcompare" && tc.n === 1)));
   document.querySelectorAll(".team-only").forEach((el) => (el.hidden = tpl !== "team"));
   document.querySelectorAll(".compare-only").forEach((el) => (el.hidden = tpl !== "compare"));
-  weekSelect.closest(".select-field").hidden = ["team", "compare", "tcompare", "statsplit", "teamsplit", "career", "playoff", "draft", "free", "multisched", "tiers"].includes(tpl);
+  weekSelect.closest(".select-field").hidden = ["team", "compare", "tcompare", "statsplit", "teamsplit", "career", "playoff", "draft", "free", "multisched", "tiers", "mountain"].includes(tpl);
   if (tpl === "free") document.querySelector(".studio-texts").open = true; // titolo e sottotitolo si scrivono lì
   if (tpl === "compare" || tpl === "tcompare") document.querySelector(".studio-texts").open = true; // titolo e sottotitolo vanno sempre scritti
   syncOverrideFields();
@@ -836,6 +841,10 @@ function renderAllInner() {
   }
   if (tpl === "multisched") {
     if (ms.loaded) renderMultiSchedStage(stages.multisched);
+    return;
+  }
+  if (tpl === "mountain") {
+    if (mtReady) { renderMountainStage(stages.mountain, true); renderMountainStage(stages.mountainTall, false); }
     return;
   }
   if (tpl === "tiers") {
@@ -5435,6 +5444,249 @@ document.getElementById("dl-tiers").addEventListener("click", () => {
   exportPng(stages.tiers, `5dwn-tiers-${slug}.png`);
 });
 
+// ---------------------------------------------------------------------------- template QB Mountain
+// Piramide di quarterback su una montagna (idea: "Mahomes Mountain" di Nick Wright): 1 in vetta, 2 sotto, poi 3…
+// Numero di file a scelta; la vetta (o qualsiasi casella) può restare vuota. Lo stato resta nel browser.
+const MT_KEY = "5dwn:mountain", MT_MAX = 8;
+const MT_NAVY = "#13224a", MT_ORANGE = "#f7b263";
+const mtTotal = (n) => (n * (n + 1)) / 2;
+const mt = (() => {
+  const d = { n: 5, season: 0, img: "photo", nums: "yes", slots: null, people: {} };
+  try { Object.assign(d, JSON.parse(localStorage.getItem(MT_KEY) || "{}")); } catch { /* stato illeggibile: si riparte */ }
+  return d;
+})();
+const mtSave = () => { try { localStorage.setItem(MT_KEY, JSON.stringify(mt)); } catch { /* storage non disponibile */ } };
+let mtReady = false, mtQBs = [], mtPicked = null, mtSeq = 0;
+const mtTeams = {}; // "squadra|stagione" → squadra com'era quell'anno
+const mtHits = {}; // caselle dell'ultima anteprima, per tocchi e rilasci: { mountain: [...], mountainTall: [...] }
+const mtHeadshot = (id) => `https://a.espncdn.com/i/headshots/nfl/players/full/${id}.png`;
+const mtTeam = (p) => mtTeams[`${p.teamId}|${p.season}`] || teamList.find((t) => t.id === p.teamId) || null;
+const mtShown = () => mt.slots.slice(0, mtTotal(mt.n));
+async function mtEnsureTeams() {
+  const need = [...new Set(mt.slots.filter(Boolean).map((id) => `${mt.people[id].teamId}|${mt.people[id].season}`))].filter((k) => !mtTeams[k]);
+  await Promise.all(need.map(async (k) => {
+    const [id, y] = k.split("|"), t = teamList.find((x) => x.id === id);
+    if (t) mtTeams[k] = await teamInSeason(t, Number(y));
+  }));
+}
+function mtRemember(q) { mt.people[q.id] = { id: q.id, name: q.name, last: q.last, teamId: q.teamId, season: mt.season }; }
+/** Riempie le caselle con i migliori passer rating della stagione (chi ha i minimi NFL, poi gli altri per tentativi): solo un punto di partenza. */
+function mtAutofill() {
+  const games = Math.max(1, ...mtQBs.map((q) => q.games));
+  const min = 14 * (games - 1);
+  const best = [...mtQBs.filter((q) => q.att >= min).sort((a, b) => b.rtg - a.rtg), ...mtQBs.filter((q) => q.att < min)].slice(0, mtTotal(mt.n));
+  mt.slots = Array.from({ length: mtTotal(MT_MAX) }, (_, i) => best[i]?.id || null);
+  best.forEach(mtRemember);
+}
+/** Mette il QB nella casella k (null = riserva). Casella occupata: se arriva da un'altra casella si scambiano, altrimenti chi c'era torna nella riserva. */
+async function mtMove(id, k) {
+  mtPicked = null;
+  const from = mt.slots.indexOf(id);
+  if (from < 0) { const q = mtQBs.find((x) => x.id === id); if (!q) return mtUpdate(); if (k != null) mtRemember(q); }
+  if (from >= 0) mt.slots[from] = k == null ? null : mt.slots[k];
+  if (k != null) mt.slots[k] = id;
+  await mtUpdate();
+}
+async function mtUpdate() {
+  for (const id of Object.keys(mt.people)) if (!mt.slots.includes(id)) delete mt.people[id];
+  mtSave();
+  mtRenderControls();
+  await mtEnsureTeams();
+  renderAll();
+  mtStatus();
+}
+function mtStatus() {
+  const empty = mtShown().filter((x) => !x).length;
+  status.textContent = mtPicked
+    ? `Scelto ${mt.people[mtPicked]?.name || mtQBs.find((q) => q.id === mtPicked)?.name || ""}: ora tocca la casella dove metterlo (o la riserva per toglierlo).`
+    : `QB Mountain: ${mt.n} file, ${mtTotal(mt.n)} caselle${empty ? `, ${empty} ${empty === 1 ? "vuota" : "vuote"}` : ""}. Trascina o tocca i quarterback, anche sull'anteprima. Titolo e sottotitolo in "Testi personalizzati".`;
+}
+function mtRenderControls() {
+  const box = document.getElementById("mt-controls"), scroll = box.querySelector(".mt-pool")?.scrollTop || 0;
+  const o = (pairs, v) => pairs.map(([k, l]) => `<option value="${k}"${String(k) === String(v) ? " selected" : ""}>${l}</option>`).join("");
+  const sel = (key, opts, label) => `<label class="select-field"><span class="select-label">${label}</span><span class="select-wrap"><select class="select" data-mt="${key}" autocomplete="off">${opts}</select></span></label>`;
+  const chip = (q) => `<div class="mt-qb${mtPicked === q.id ? " is-picked" : ""}" draggable="true" data-id="${q.id}" title="${esc(q.name)}"><img src="${mtHeadshot(q.id)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'"><span>${esc(q.last)}</span></div>`;
+  const shown = mtShown(), pool = mtQBs.filter((q) => !shown.includes(q.id));
+  let k = 0;
+  const rows = Array.from({ length: mt.n }, (_, r) => `<div class="mt-row">${Array.from({ length: r + 1 }, () => {
+    const i = k++, id = mt.slots[i];
+    return `<div class="mt-slot" data-slot="${i}">${id ? chip(mt.people[id]) : i + 1}</div>`;
+  }).join("")}</div>`).join("");
+  box.innerHTML = `<div class="cmp-row">
+      ${sel("n", o(Array.from({ length: MT_MAX - 1 }, (_, i) => [i + 2, `${i + 2} (${mtTotal(i + 2)} QB)`]), mt.n), "Numero di file")}
+      ${sel("season", seasonOptions().replace(`value="${mt.season}"`, `value="${mt.season}" selected`), "Quarterback della stagione")}
+      ${sel("img", o([["photo", "Foto"], ["logo", "Logo squadra"]], mt.img), "Immagine")}
+      ${sel("nums", o([["yes", "Sì"], ["no", "No"]], mt.nums), "Numero di posizione")}
+      <button type="button" class="btn" data-mt="auto">Riempi per passer rating</button>
+      <button type="button" class="btn" data-mt="clear">Svuota</button></div>
+    <span class="fl-hint">Trascina i quarterback nelle caselle, anche direttamente sull'anteprima. Da una casella all'altra si scambiano di posto. Da telefono: tocca il quarterback, poi la casella. La vetta può restare vuota.</span>
+    <div class="tt-zone tt-pool mt-pool" data-slot="pool"><span class="select-label">Quarterback ${mt.season} (${pool.length})</span><div class="tt-logos">${pool.map(chip).join("")}</div></div>
+    <div class="mt-pyr">${rows}</div>`;
+  box.querySelector(".mt-pool").scrollTop = scroll;
+}
+{
+  const box = document.getElementById("mt-controls");
+  const slotOf = (el) => { const z = el.closest?.("[data-slot]"); return z ? (z.dataset.slot === "pool" ? null : Number(z.dataset.slot)) : undefined; };
+  const over = (z) => { box.querySelectorAll(".is-over").forEach((x) => x !== z && x.classList.remove("is-over")); z?.classList.add("is-over"); };
+  box.addEventListener("dragstart", (e) => { const c = e.target.closest?.(".mt-qb"); if (c) { e.dataTransfer.setData("text/plain", c.dataset.id); e.dataTransfer.effectAllowed = "move"; } });
+  box.addEventListener("dragover", (e) => { const z = e.target.closest?.("[data-slot]"); if (z) e.preventDefault(); over(z); });
+  box.addEventListener("dragend", () => over(null));
+  box.addEventListener("drop", (e) => {
+    const k = slotOf(e.target), id = e.dataTransfer.getData("text/plain");
+    if (k === undefined || !/^\d+$/.test(id)) return;
+    e.preventDefault();
+    mtMove(id, k);
+  });
+  /** Tocco: primo tocco sceglie il QB, il secondo lo mette nella casella. */
+  const tap = (k, id) => {
+    if (mtPicked && k !== undefined && mtPicked !== id) {
+      if (k === null && id) mtPicked = id; // altro QB della riserva: cambia la scelta
+      else { mtMove(mtPicked, k); return; }
+    } else if (id) mtPicked = mtPicked === id ? null : id;
+    else return;
+    mtRenderControls();
+    mtStatus();
+  };
+  box.addEventListener("click", (e) => {
+    const act = e.target.dataset.mt;
+    if (act === "auto") { mtAutofill(); mtPicked = null; mtUpdate(); return; }
+    if (act === "clear") { mt.slots.fill(null); mtPicked = null; mtUpdate(); return; }
+    const k = slotOf(e.target);
+    if (k !== undefined) tap(k, e.target.closest(".mt-qb")?.dataset.id);
+  });
+  box.addEventListener("change", async (e) => {
+    const key = e.target.dataset.mt;
+    if (!["n", "season", "img", "nums"].includes(key)) return;
+    mt[key] = key === "n" || key === "season" ? Number(e.target.value) : e.target.value;
+    if (key === "season") { mtSave(); await loadMountain(); return; }
+    mtUpdate();
+  });
+  for (const name of ["mountain", "mountainTall"]) {
+    const prev = stages[name].wrap;
+    const hit = (e) => {
+      const R = stages[name].root.getBoundingClientRect(), s = R.width / stages[name].W, x = (e.clientX - R.left) / s, y = (e.clientY - R.top) / s;
+      return (mtHits[name] || []).find((c) => x >= c.x && x <= c.x + c.w && y >= c.y && y <= c.y + c.h)?.k;
+    };
+    prev.addEventListener("dragstart", (e) => {
+      const id = mt.slots[hit(e)];
+      if (id) { e.dataTransfer.clearData(); e.dataTransfer.setData("text/plain", id); e.dataTransfer.effectAllowed = "move"; }
+    });
+    prev.addEventListener("dragover", (e) => { if (hit(e) !== undefined) e.preventDefault(); });
+    prev.addEventListener("drop", (e) => {
+      const k = hit(e), id = e.dataTransfer.getData("text/plain");
+      e.preventDefault();
+      if (k !== undefined && /^\d+$/.test(id)) mtMove(id, k);
+    });
+    prev.addEventListener("click", (e) => { const k = hit(e); if (k !== undefined) tap(k, mt.slots[k] || undefined); });
+  }
+}
+async function loadMountain() {
+  const seq = ++mtSeq;
+  try {
+    status.textContent = "Carico i quarterback…";
+    if (!teamList.length) teamList = (await getTeams()).data.slice().sort((a, b) => a.name.localeCompare(b.name));
+    mt.season ||= curSeason();
+    const qbs = (await getSeasonQBs(seasonArg(mt.season))).data;
+    if (seq !== mtSeq) return;
+    mtQBs = qbs;
+    if (!mt.slots) mtAutofill(); // prima apertura: una proposta da modificare
+    mtReady = true;
+    await mtUpdate();
+  } catch (err) {
+    console.error(err);
+    if (seq === mtSeq) status.textContent = "Non riesco a caricare i quarterback: riprova.";
+  }
+}
+/** Titolo su una o due righe, divise nel punto più equilibrato. */
+function mtTitleLines(text) {
+  const w = text.split(/\s+/).filter(Boolean);
+  if (w.length < 2) return [text];
+  const cuts = w.slice(1).map((_, i) => [w.slice(0, i + 1).join(" "), w.slice(i + 1).join(" ")]);
+  return cuts.sort((a, b) => Math.max(...a.map((l) => inkWidth("week", l))) - Math.max(...b.map((l) => inkWidth("week", l))))[0];
+}
+/** Montagna piatta: profilo frastagliato, vetta arancio, due rilievi più chiari dietro. */
+function mtMountain(W, H, cx, apex, slope, capY) {
+  const jag = [0, 0.05, -0.035, 0.04, -0.03, 0.045, -0.02, 0.03, 0];
+  const side = (dir, to) => jag.map((j, i) => { const y = apex + ((to - apex) * i) / (jag.length - 1); return [cx + dir * Math.max(0, (y - apex) * slope + j * (to - apex) * slope), y]; });
+  const poly = (pts, fill) => `<polygon points="${pts.map((p) => p.map((v) => v.toFixed(1)).join(",")).join(" ")}" fill="${fill}"/>`;
+  const hill = (x, y, k) => [[x, y], [x + (H - y) * k, H], [x - (H - y) * k, H]];
+  const half = (H - apex) * slope, capW = capY * slope;
+  const cap = [[cx, apex], [cx + capW, apex + capY], [cx + capW * 0.55, apex + capY * 0.78], [cx + capW * 0.2, apex + capY * 1.12], [cx - capW * 0.2, apex + capY * 0.8], [cx - capW * 0.6, apex + capY * 1.08], [cx - capW, apex + capY]];
+  return poly(hill(cx - half * 0.95, apex + (H - apex) * 0.62, slope * 1.25), "#c3cadb") + poly(hill(cx + half * 0.95, apex + (H - apex) * 0.55, slope * 1.15), "#c3cadb")
+    + poly([...side(1, H), ...side(-1, H).reverse()], MT_NAVY) + poly(cap, MT_ORANGE);
+}
+function mtCard(p, k, c) {
+  const { x, y, w, h } = c, b = Math.max(3, h * 0.022); // bordo
+  const cell = (l, t, cw, ch, col) => `<div class="g-cell" style="left:${l}px;top:${t}px;width:${cw}px;height:${ch}px;background:${col}"></div>`;
+  if (!p) return `${cell(x, y, w, h, "#33456f")}${cell(x + b, y + b, w - 2 * b, h - 2 * b, "#1c2f5c")}${T("cmpLast", "?", x + w / 2, y + h * 0.32, "center", { color: "#5d6f9c", scale: (h * 0.36) / STYLES.cmpLast.ref[1] })}`;
+  const t = mtTeam(p), col = t ? cellColor(t) : "#5b616e", sh = Math.max(24, h * 0.22), ah = h - 2 * b - sh, iw = w - 2 * b;
+  let html = cell(x, y, w, h, k === 0 ? MT_ORANGE : "#ffffff") + cell(x + b, y + b, iw, ah, col);
+  const logo = (cx, cy, s) => (t ? `<img class="g-logo" crossorigin="anonymous" src="${teamLogoUrl(t, 300, true)}" alt="" draggable="false" style="left:${cx - s / 2}px;top:${cy - s / 2}px;width:${s}px;height:${s}px">` : "");
+  if (mt.img === "logo") html += logo(x + w / 2, y + b + ah / 2, Math.min(ah * 0.86, iw * 0.7));
+  else {
+    const ls = Math.min(ah * 0.4, iw * 0.3), ph = Math.min(ah * 0.98, (iw * 1.12) / (600 / 436)), pw = ph * (600 / 436);
+    html += `${logo(x + w - b - ls * 0.62, y + b + ls * 0.6, ls)}<div class="g-clip" style="position:absolute;overflow:hidden;left:${x + b}px;top:${y + b}px;width:${iw}px;height:${ah}px">
+      <img class="g-logo" crossorigin="anonymous" src="${mtHeadshot(p.id)}" alt="" draggable="false" onerror="this.remove()" style="left:${(iw - pw) / 2}px;top:${ah - ph}px;width:${pw}px;height:${ph}px"></div>`;
+  }
+  html += cell(x + b, y + b + ah, iw, sh, MT_NAVY);
+  const cap = sh * 0.5;
+  html += T("cmpLast", (p.last || p.name).toUpperCase(), x + w / 2, y + b + ah + (sh - cap) / 2, "center", { color: "#ffffff", scale: cap / STYLES.cmpLast.ref[1], maxW: iw - 14 });
+  if (mt.nums === "yes") {
+    const nh = Math.max(22, h * 0.17), nw = nh * 1.25, nc = nh * 0.56;
+    html += cell(x + b, y + b, nw, nh, k === 0 ? MT_ORANGE : "#ffffff") + T("cmpLast", String(k + 1), x + b + nw / 2, y + b + (nh - nc) / 2, "center", { color: MT_NAVY, scale: nc / STYLES.cmpLast.ref[1] });
+  }
+  return html;
+}
+function renderMountainStage(stage, wide) {
+  const { W, H, root } = stage, n = mt.n;
+  // geometria: in 16:9 titolo a sinistra e montagna a destra; in 9:16 titolo sopra (su una riga se ci sta) e montagna nello spazio che resta
+  const tx = 72, ty = wide ? 150 : 250, ref = STYLES.week.ref[1];
+  const title = ovr("title", "QB MOUNTAIN"), sub = ovr("sub", sb.week ? `WEEK ${sb.week}` : `STAGIONE ${curSeason()}`);
+  const fit = (ls, maxW, capMax) => Math.min(capMax / ref, ...ls.map((l) => maxW / inkWidth("week", l)));
+  let lines = title ? mtTitleLines(title) : [];
+  if (!wide && title && fit([title], W - 2 * tx, 118) * ref >= 70) lines = [title];
+  const tallEnd = ty + lines.length * ref * fit(lines, W - 2 * tx, 118) * 1.32 + 120;
+  const bot = wide ? 1044 : 1690, rowH = wide ? Math.min(300, 924 / n) : Math.min(330, (bot - tallEnd) / (n + 0.62), (1000 / n) * 1.1);
+  const cw = wide ? Math.min(rowH * 1.45, 420) : Math.min(1000 / n, rowH * 1.35), gap = Math.max(6, rowH * 0.05);
+  const top = bot - n * rowH, cx = wide ? Math.min(1200, W - 90 - (n * cw) / 2) : W / 2;
+  const slope = ((cw / 2) / rowH) * 1.06, apex = top - Math.min(rowH * 0.62, wide ? 100 : 150);
+  const hits = [];
+  let cards = "";
+  for (let r = 0; r < n; r++) {
+    const first = mtTotal(r);
+    let idx = Array.from({ length: r + 1 }, (_, j) => first + j);
+    // ultima fila riempita solo in parte: si mostrano quelli che ci sono, centrati
+    if (r === n - 1 && r > 0 && idx.some((k) => mt.slots[k])) idx = idx.filter((k) => mt.slots[k]);
+    idx.forEach((k, j) => {
+      const c = { k, x: cx - (idx.length * cw) / 2 + j * cw + gap / 2, y: top + r * rowH + gap / 2, w: cw - gap, h: rowH - gap };
+      hits.push(c);
+      cards += mtCard(mt.people[mt.slots[k]], first + j, c);
+    });
+  }
+  mtHits[wide ? "mountain" : "mountainTall"] = hits;
+  // 16:9: il titolo si ferma prima della montagna e delle caselle che ha accanto (fino a y 490, sottotitolo compreso)
+  const maxW = wide ? Math.min(cx - (490 - apex) * slope, ...hits.filter((c) => c.y < 490).map((c) => c.x)) - tx - 44 : W - 2 * tx;
+  const sc = fit(lines, maxW, wide ? 100 : 118), lh = ref * sc * 1.32, end = ty + lh * lines.length;
+  root.style.width = `${W}px`;
+  root.style.height = `${H}px`;
+  root.innerHTML = `${background(W, H, wide).replace(/<\/svg>\s*$/, `${mtMountain(W, H, cx, apex, slope, (top - apex) * 0.88)}</svg>`)}
+    <div class="gfx-layer" style="width:${W}px;height:${H}px">
+      <img class="g-logo" src="${BRAND_LOGO}" alt="5DWN" draggable="false" style="left:${tx}px;top:${ty - (wide ? 76 : 90)}px;width:${wide ? 135 : 170}px;height:${wide ? 32.42 : 40.8}px">
+      ${lines.map((l, i) => T("week", l, tx, ty + i * lh, "left", { color: MT_NAVY, scale: sc })).join("")}
+      ${rectBar([tx, end + 4, 77, 5], "#e09f58")}
+      ${sub ? T("cmpSub", sub, tx, end + 34, "left", { color: MT_NAVY, scale: (wide ? 30 : 38) / STYLES.cmpSub.ref[1], maxW }) : ""}
+      ${cards}
+    </div>`;
+  fitPreview(stage);
+}
+for (const [id, name, suf] of [["dl-mountain", "mountain", ""], ["dl-mountain-tall", "mountainTall", "-storia"]]) {
+  document.getElementById(id).addEventListener("click", () => {
+    if (!mtReady) return;
+    const slug = `${overrides.mountain?.title || "qb-mountain"}-${overrides.mountain?.sub || (sb.week ? `week-${sb.week}` : curSeason())}`.toLowerCase().normalize("NFD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60);
+    exportPng(stages[name], `5dwn-${slug}${suf}.png`);
+  });
+}
+
 // ---------------------------------------------------------------------------- template Grafica libera
 // Cornice 5DWN (sfondo, titolo, sottotitolo, footer) + un contenuto scritto a mano: tabella, lista o testo e foto.
 // Lo stato resta nel browser (localStorage) così il lavoro non si perde ricaricando la pagina.
@@ -6332,7 +6584,7 @@ function renderSelect() {
 function syncUrl() {
   const url = new URL(location.href);
   url.searchParams.set("w", selectedKey);
-  url.searchParams.set("t", { results: "risultati", standings: "classifiche", game: "partita", player: "giocatore", team: "squadra", compare: "confronto", tcompare: "confronto-squadre", statsplit: "confronto-stat", teamsplit: "confronto-stat-team", playoff: "playoff-picture", free: "grafica-libera", multisched: "calendari-confronto", tiers: "tiers", draft: "ordine-draft", tag: "tag-risultato", career: "palmares" }[tpl] || "calendario");
+  url.searchParams.set("t", { results: "risultati", standings: "classifiche", game: "partita", player: "giocatore", team: "squadra", compare: "confronto", tcompare: "confronto-squadre", statsplit: "confronto-stat", teamsplit: "confronto-stat-team", playoff: "playoff-picture", free: "grafica-libera", multisched: "calendari-confronto", tiers: "tiers", mountain: "qb-mountain", draft: "ordine-draft", tag: "tag-risultato", career: "palmares" }[tpl] || "calendario");
   if ((isGameLike() || tpl === "tag") && selectedGame) url.searchParams.set("g", selectedGame);
   else url.searchParams.delete("g");
   if (tpl === "player" && playerSel) url.searchParams.set("p", playerSel.id);
@@ -6411,6 +6663,7 @@ async function loadWeek() {
   if (tpl === "free") return loadFree();
   if (tpl === "multisched") return loadMultiSched();
   if (tpl === "tiers") return loadTiers();
+  if (tpl === "mountain") return loadMountain();
   if (tpl === "tcompare") return loadTCompare();
   const entry = weeks.find((e) => keyOf(e) === selectedKey);
   if (!entry) return;

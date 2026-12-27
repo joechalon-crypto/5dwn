@@ -28,6 +28,17 @@
 .tt-chip { width: 44px; height: 44px; object-fit: contain; cursor: grab; border-radius: 6px; background: #fff; padding: 3px; }
 .tt-chip.is-picked { outline: 3px solid var(--orange); }
 .tt-empty { font-size: 0.85rem; color: var(--text-muted); }
+/* QB Mountain: quarterback da trascinare e piramide di caselle */
+.mt-qb { width: 74px; display: grid; justify-items: center; gap: 2px; padding: 3px; border-radius: 6px; background: #fff; color: #13224a; font: 700 0.68rem/1.1 "Barlow Condensed", sans-serif; text-transform: uppercase; text-align: center; cursor: grab; }
+.mt-qb img { width: 60px; height: 44px; object-fit: contain; pointer-events: none; }
+.mt-qb span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mt-qb.is-picked { outline: 3px solid var(--orange); }
+.mt-pool { max-height: 300px; overflow-y: auto; }
+.mt-pyr { display: grid; gap: 6px; justify-items: center; overflow-x: auto; }
+.mt-row { display: flex; gap: 6px; }
+.mt-slot { width: 78px; min-height: 66px; display: grid; place-items: center; border: 1px dashed var(--line-strong); border-radius: 6px; color: var(--text-muted); cursor: pointer; }
+.mt-slot.is-over { border-color: var(--orange); background: rgba(247, 178, 99, 0.18); }
+#preview-mountain, #preview-mountain-tall { cursor: pointer; }
 .fl-hint { font-size: 0.85rem; color: var(--text-muted); }
 .fl-controls textarea.text-input { resize: vertical; min-height: 110px; }
 .cmp-photo { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
