@@ -1,5 +1,5 @@
-import { renderChrome, loading, showError, staleNotice, updatedLine, teamLogo, teamHref, playerHref, espnImg, every, esc } from "../ui.js?v=202612272026";
-import { getAthleteRanking, getTeamStats, getRedZone } from "../api.js?v=202612272026";
+import { renderChrome, loading, showError, staleNotice, updatedLine, teamLogo, teamHref, playerHref, espnImg, every, esc } from "../ui.js?v=202612281045";
+import { getAthleteRanking, getTeamStats, getRedZone } from "../api.js?v=202612281045";
 
 window.__5dwnStatsStarted = true;
 renderChrome("statistiche");
