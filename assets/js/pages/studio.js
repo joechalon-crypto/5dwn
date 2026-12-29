@@ -5,9 +5,9 @@
 // "NFL Calendar-selection (1).png" (riportato a 1920×1080).
 // ============================================================================
 
-import { renderChrome, loading, showError, esc, espnImg, weekLabel, weekRange, tvItalia, dayKey } from "../ui.js?v=202612281045";
-import { getScoreboard, getQ4Week, getWeek, getStandings, getSummary, getPlayerMedia, getWebPhotos, getTeams, getSchedule, getRoster, getGamelog, getQuarterSplits, getAthleteRanking, getTeamSeason, getQualified, getRankPool, getSeasonQBs, getEventTeamStats, getSeasonPlayers, getTeamHistory, getTeamStaff, getWikiPhoto, setCurrentSeason, currentWeekIndex, getAthlete, getCareerStats, getWikiCareer, searchPlayers, searchWikiPlayers, getCareerLeaders } from "../api.js?v=202612281045";
-import { encodeMp4 } from "../mp4.js?v=202612281045";
+import { renderChrome, loading, showError, esc, espnImg, weekLabel, weekRange, tvItalia, dayKey } from "../ui.js?v=202612291221";
+import { getScoreboard, getQ4Week, getWeek, getStandings, getSummary, getPlayerMedia, getWebPhotos, getTeams, getSchedule, getRoster, getGamelog, getQuarterSplits, getAthleteRanking, getTeamSeason, getQualified, getRankPool, getSeasonQBs, getEventTeamStats, getSeasonPlayers, getTeamHistory, getTeamStaff, getWikiPhoto, setCurrentSeason, currentWeekIndex, getAthlete, getCareerStats, getWikiCareer, searchPlayers, searchWikiPlayers, getCareerLeaders } from "../api.js?v=202612291221";
+import { encodeMp4 } from "../mp4.js?v=202612291221";
 
 renderChrome("");
 
@@ -5459,6 +5459,7 @@ const mt = (() => {
   return d;
 })();
 const mtSave = () => { try { localStorage.setItem(MT_KEY, JSON.stringify(mt)); } catch { /* storage non disponibile */ } };
+let mtHide = 0; // file dalla vetta ancora coperte dal "?" (slide per livello)
 let mtReady = false, mtQBs = [], mtPicked = null, mtSeq = 0;
 const mtTeams = {}; // "squadra|stagione" → squadra com'era quell'anno
 const mtHits = {}; // caselle dell'ultima anteprima, per tocchi e rilasci: { mountain: [...], mountainTall: [...] }
@@ -5685,7 +5686,7 @@ function renderMountainStage(stage, wide) {
     idx.forEach((k, j) => {
       const c = { k, x: cx - (idx.length * cw) / 2 + j * cw + gap / 2, y: top + r * rowH + gap / 2, w: cw - gap, h: rowH - gap, big: host };
       hits.push(c);
-      cards += mtCard(mt.people[mt.slots[k]], first + j, c);
+      cards += mtCard(r < mtHide ? null : mt.people[mt.slots[k]], first + j, c);
     });
     cards += "</div>";
   }
@@ -5785,7 +5786,7 @@ function renderTreeStage(stage, wide) {
     idx.forEach((k, j) => {
       const c = { k, x: cx - (idx.length * cw) / 2 + j * cw, y: top + r * rowH, w: cw, h: rowH * 0.98, big: host };
       hits.push(c);
-      balls += mtBall(mt.people[mt.slots[k]], first + j, c, d);
+      balls += mtBall(r < mtHide ? null : mt.people[mt.slots[k]], first + j, c, d);
     });
     balls += "</div>";
   }
@@ -5865,6 +5866,38 @@ async function mtExportVideo(stage, name) {
     btns.forEach((b) => (b.disabled = false));
   }
 }
+/** ZIP con una slide per livello, dal basso alla vetta: i livelli non ancora svelati hanno il "?", l'ultima è completa. */
+async function mtExportSlides(stage, wide, name) {
+  if (mtBusy || !mtReady) return;
+  mtBusy = true;
+  const btns = document.querySelectorAll("#dl-mountain-slides, #dl-mountain-tall-slides"), n = mt.n, files = [];
+  btns.forEach((b) => (b.disabled = true));
+  try {
+    for (let i = 1; i <= n; i++) {
+      status.textContent = `Preparo le slide: ${i} di ${n}…`;
+      mtHide = n - i;
+      renderMountainStage(stage, wide);
+      const url = await pngData(stage);
+      files.push({ name: `${name}-slide-${i}.png`, data: Uint8Array.from(atob(url.split(",")[1]), (ch) => ch.charCodeAt(0)) });
+    }
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(zipStore(files));
+    a.download = `${name}-slide.zip`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+    status.textContent = `Scaricato: ${a.download} (${n} slide)`;
+  } catch (err) {
+    console.error(err);
+    status.textContent = "Slide non riuscite: riprova.";
+  } finally {
+    mtHide = 0;
+    mtBusy = false;
+    btns.forEach((b) => (b.disabled = false));
+    renderAll();
+  }
+}
 const mtFile = () => {
   const slug = `${overrides.mountain?.title || (mt.style === "tree" ? "albero-di-natale-dei-qb" : "qb-mountain")}-${overrides.mountain?.sub || (sb.week ? `week-${sb.week}` : curSeason())}`.toLowerCase().normalize("NFD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60);
   return `5dwn-${slug}`;
@@ -5872,6 +5905,7 @@ const mtFile = () => {
 for (const [id, name, suf] of [["dl-mountain", "mountain", ""], ["dl-mountain-tall", "mountainTall", "-storia"]]) {
   const file = () => mtFile() + (suf || (mt.layout === "host" ? "-con-video" : ""));
   document.getElementById(id).addEventListener("click", () => mtReady && exportPng(stages[name], `${file()}.png`));
+  document.getElementById(`${id}-slides`).addEventListener("click", () => mtExportSlides(stages[name], name === "mountain", file()));
   document.getElementById(`${id}-video`).addEventListener("click", () => mtExportVideo(stages[name], `${file()}.mp4`));
 }
 

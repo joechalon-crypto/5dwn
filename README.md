@@ -214,6 +214,7 @@ abete (`renderTreeStage`; tondi nel PNG con la classe `g-round`). Video MP4 (H.2
 file entrano in dissolvenza ogni x secondi, dal basso o dalla vetta (`mtTimeline`, `mtExportVideo`; codifica WebCodecs e
 contenitore in `assets/js/mp4.js`; Chrome o Safari). Layout 16:9 "Con spazio per video e banner" (`MTH`): grafica solo a
 destra, senza titolo, zone libere per chi parla (110,141 546×726) e per la lower third (da y 887), segnate solo in anteprima. Stato nel browser (`5dwn:mountain`).
+"Scarica slide per livello (ZIP)" (`mtExportSlides`): un PNG per fila, dal basso alla vetta; le file sopra, ancora da svelare, hanno il "?"; l'ultima slide è completa.
 
 **Template 11 — Grafica libera** (`?t=grafica-libera`): cornice 5DWN (sfondo, logo, titolo,
 sottotitolo, footer da "Testi personalizzati") con un contenuto scritto a mano, scelto da
